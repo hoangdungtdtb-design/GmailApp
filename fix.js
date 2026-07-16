@@ -1,0 +1,18 @@
+﻿const fs = require('fs');
+let content = fs.readFileSync('preload.js', 'utf8');
+content = content.replace(/'ỏỏ Dừng đọc'/g, "'⏹ Dừng đọc'");
+content = content.replace(/'ỏ Đang dịch...'/g, "'⏳ Đang dịch...'");
+content = content.replace(/'ỏ Đang phân tích...'/g, "'⏳ Đang phân tích...'");
+content = content.replace(/'ỏ Đang cải thiện...'/g, "'⏳ Đang cải thiện...'");
+content = content.replace(/'⚠ỏ /g, "'⚠️ ");
+content = content.replace(/\⚠ỏ /g, "\⚠️ ");
+content = content.replace(/'🖨ỏ In email'/g, "'🖨️ In email'");
+content = content.replace(/'ỏ Nhắc lại sau'/g, "'⏰ Nhắc lại sau'");
+content = content.replace(/'ỏ ' \+/g, "'⏰ ' +");
+content = content.replace(/'ỏ'/g, "'⏰'");
+content = content.replace(/>ỏ Chọn/g, ">⏰ Chọn");
+content = content.replace(/\ỏ Đã lên lịch/g, "\⏰ Đã lên lịch");
+content = content.replace(/\ỏ Đến giờ/g, "\⏰ Đến giờ");
+content = content.replace(/>🛡ỏ</g, ">🛡️<");
+content = content.replace(/'ỏ Đang viết...'/g, "'⏳ Đang viết...'");
+fs.writeFileSync('preload.js', content, 'utf8');

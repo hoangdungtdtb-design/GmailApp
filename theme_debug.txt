@@ -1,0 +1,10 @@
+const THEMES = {
+      default:    { name: ' Default Dark',   bg: '#202124', sidebar: '#1c1e26', accent: '#1a73e8', text: '#e8eaed' },
+      cyberpunk:  { name: '⚡ Cyberpunk',       bg: '#0d0d1a', sidebar: '#1a0a2e', accent: '#ff00ff', text: '#00ffff' },
+      sakura:     { name: ' Sakura',          bg: '#1a0a12', sidebar: '#2d1020', accent: '#ff6b9d', text: '#fce4ec' },
+      ocean:      { name: ' Ocean Deep',      bg: '#0a1628', sidebar: '#0d1f3c', accent: '#00b4d8', text: '#caf0f8' },
+      midnight:   { name: ' Midnight',        bg: '#000000', sidebar: '#0d0d0d', accent: '#6200ea', text: '#e0e0e0' },
+      solarized:  { name: 'Solarized Dark',      bg: '#002b36', sidebar: '#073642', accent: '#2aa198', text: '#839496' },
+      forest:     { name: ' Forest',          bg: '#0d1b0f', sidebar: '#162616', accent: '#4caf50', text: '#c8e6c9' },
+      sunset:     { name: '🌅 Sunset',          bg: '#1a0a00', sidebar: '#2d1500', accent: '#ff6d00', text: '#fff3e0' },
+      amethyst:   { name: '

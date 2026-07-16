@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cài Đặt (Settings)</title>
+  <style>
+    body {
+      margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ececec; color: #333; display: flex; height: 100vh; overflow: hidden;
+    }
+    body.dark { background-color: #1e1e1e; color: #ececec; }
+    
+    #sidebar {
+      width: 220px; background-color: rgba(255, 255, 255, 0.5); backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(0,0,0,0.1); padding: 35px 10px 20px 10px;
+    }
+    body.dark #sidebar { background-color: rgba(0, 0, 0, 0.2); border-right: 1px solid rgba(255,255,255,0.1); }
+    
+    .nav-item {
+      padding: 8px 12px; margin-bottom: 5px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500;
+      -webkit-app-region: no-drag;
+    }
+    .nav-item.active { background-color: #007aff; color: white; }
+    body.dark .nav-item.active { background-color: #0a84ff; }
+    
+    #content { flex: 1; padding: 40px 30px 30px 30px; background-color: #f5f5f5; overflow-y: auto; }
+    body.dark #content { background-color: #121212; }
+    
+    h2 { font-size: 22px; margin-top: 0; margin-bottom: 20px; font-weight: 600; -webkit-app-region: no-drag; }
+    
+    .setting-group {
+      background: white; border-radius: 10px; padding: 15px; margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05); -webkit-app-region: no-drag;
+    }
+    body.dark .setting-group { background: #1e1e1e; box-shadow: 0 1px 3px rgba(0,0,0,0.2); border: 1px solid #333; }
+    
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eaeaea; gap: 15px;
+    }
+    .setting-row > div:first-child { flex: 1; }
+    body.dark .setting-row { border-bottom-color: #333; }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-row:first-child { padding-top: 0; }
+    
+    .setting-label { font-size: 14px; font-weight: 500; }
+    .setting-desc { font-size: 12px; color: #888; margin-top: 4px; }
+    
+    input[type="text"], input[type="password"], select {
+      padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; outline: none; font-size: 13px; width: 120px; background: white; color: #333;
+    }
+    body.dark input, body.dark select { background: #2a2a2a; border-color: #444; color: white; }
+    
+    /* macOS style toggle switch */
+    .switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    input:checked + .slider { background-color: #34c759; }
+    input:checked + .slider:before { transform: translateX(16px); }
+    
+    button.btn-save {
+      background-color: #007aff; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; float: right; -webkit-app-region: no-drag;
+    }
+    button.btn-save:hover { opacity: 0.9; }
+    
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 2000;
+    }
+    .filter-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eaeaea;
+    }
+    body.dark .filter-item { border-bottom-color: #333; }
+    .filter-item input[type="text"].f-name { width: 100px; }
+    .filter-item input[type="text"].f-query { flex: 1; min-width: 150px; }
+    .filter-color {
+      width: 26px; height: 26px; border-radius: 50%; border: none; cursor: pointer; padding: 0; outline: none; flex-shrink: 0;
+    }
+    .btn-delete {
+      background: #ff3b30; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+    }
+    .btn-add {
+      background: #34c759; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-top: 10px; float: left; -webkit-app-region: no-drag;
+    }
+    .btn-add:hover { opacity: 0.9; }
+    .titlebar {
+      position: absolute; top: 0; left: 0; right: 0; height: 30px; 
+      display: flex; justify-content: flex-end; align-items: center; 
+      -webkit-app-region: drag; z-index: 1000;
+    }
+    .window-controls { display: flex; height: 100%; align-items: center; padding-right: 15px; }
+    .macos-btn { width: 12px; height: 12px; border-radius: 50%; margin-left: 8px; cursor: pointer; -webkit-app-region: no-drag; }
+    .macos-btn.close { background-color: #ff5f56; }
+    .macos-btn.minimize { background-color: #ffbd2e; }
+    .macos-btn.maximize { background-color: #27c93f; }
+    .macos-btn:hover { filter: brightness(0.8); }
+  </style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="window-controls">
+      <div class="macos-btn minimize" onclick="window.settingsAPI.minimizeSettings()"></div>
+      <div class="macos-btn maximize" onclick="window.settingsAPI.maximizeSettings()"></div>
+      <div class="macos-btn close" onclick="window.settingsAPI.closeSettings()"></div>
+    </div>
+  </div>
+  <div id="sidebar">
+    <div class="nav-item active" id="tab-btn-security">Bảo mật & Quyền riêng tư</div>
+    <div class="nav-item" id="tab-btn-hotkeys">Phím tắt (Hotkeys)</div>
+    <div class="nav-item" id="tab-btn-ai">Cấu hình AI</div>
+    <div class="nav-item" id="tab-btn-filters">Bộ lọc nhanh</div>
+    <div class="nav-item" id="tab-btn-chathub">&#128172; Chat Hub</div>
+    <div class="nav-item" id="tab-btn-dnd">🔕 Không làm phiền</div>
+  </div>
+  <div id="content">
+    
+    <!-- TAB BẢO MẬT -->
+    <div id="tab-security">
+      <h2>Bảo mật & Quyền riêng tư</h2>
+      <div class="setting-group">
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Mật khẩu Ứng dụng</div>
+          <div class="setting-desc">🔒 Bắt buộc nhập khi khởi động app &amp; khi máy ở trạng thái chờ. Để trống = không khóa.</div>
+        </div>
+        <input type="password" id="pinInput" style="width: 200px;" placeholder="Nhập mật khẩu...">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Thời gian tự động khóa</div>
+          <div class="setting-desc">Ứng dụng sẽ khóa nếu không có tương tác</div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <input type="number" id="timeoutValue" min="0" style="width: 80px;" placeholder="0">
+          <select id="timeoutUnit" style="width: 100px;">
+            <option value="60000">Phút</option>
+            <option value="1000">Giây</option>
+          </select>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Chế độ riêng tư (Privacy Blur)</div>
+          <div class="setting-desc">Làm mờ màn hình email khi bạn click chuột ra ngoài (chống nhìn trộm)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="privacyBlurToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Chặn Pixel Theo Dõi (Anti-Tracking)</div>
+          <div class="setting-desc">Ngăn người gửi biết bạn đã mở email (chặn ảnh 1x1)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="trackingToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Sử dụng Hình nền Động</div>
+          <div class="setting-desc">Hiệu ứng hình nền gradient di chuyển nhẹ nhàng (Cần khởi động lại)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="wallpaperToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Trình duyệt giả mạo (+Version)</div>
+          <div class="setting-desc">Cộng thêm vào version hiện tại để tránh Google chặn đăng nhập (Mặc định: 20)</div>
+        </div>
+        <input type="number" id="chromeVersionBump" style="width: 100px;" placeholder="20" value="20">
+      </div>
+    </div>
+    
+      <button class="btn-save" onclick="saveAllSettings()">Lưu Cài Đặt</button>
+    </div>
+
+    <!-- TAB KHÔNG LÀM PHIỀN (DND) -->
+    <div id="tab-dnd" style="display: none;">
+      <h2>🔕 Không làm phiền (Do Not Disturb)</h2>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Bật chế độ Không làm phiền</div>
+            <div class="setting-desc">Tắt toàn bộ thông báo trong khung giờ đã cài</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="dndEnabled">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Bắt đầu từ giờ</div>
+            <div class="setting-desc">Khi nào bắt đầu chặn thông báo (0-23)</div>
+          </div>
+          <input type="number" id="dndStart" min="0" max="23" style="width: 80px;" placeholder="22">
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Kết thúc đến giờ</div>
+            <div class="setting-desc">Khi nào kết thúc chặn (0-23, có thể nhỏ hơn giờ bắt đầu nếu qua đêm)</div>
+          </div>
+          <input type="number" id="dndEnd" min="0" max="23" style="width: 80px;" placeholder="7">
+        </div>
+      </div>
+      <div id="dnd-preview" style="padding: 10px 15px; background: rgba(26,115,232,0.08); border-radius: 10px; font-size: 13px; color: #1a73e8;"></div>
+      <button class="btn-save" onclick="saveAllSettings()" style="margin-top: 16px;">Lưu Cài Đặt</button>
+    </div>
+
+    <!-- TAB PHÍM TẮT -->
+    <div id="tab-hotkeys" style="display: none;">
+      <h2>Phím tắt toàn cục</h2>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Soạn thư hỏa tốc</div>
+            <div class="setting-desc">Mở cửa sổ soạn thư nhanh ở bất cứ đâu</div>
+          </div>
+          <input type="text" id="hotkeyCompose" placeholder="Ví dụ: CommandOrControl+Shift+C" style="width: 200px;">
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Spotlight Search</div>
+            <div class="setting-desc">Mở thanh tìm kiếm siêu tốc</div>
+          </div>
+          <input type="text" id="hotkeySpotlight" placeholder="Ví dụ: CommandOrControl+K" style="width: 200px;">
+        </div>
+      </div>
+      <button class="btn-save" onclick="saveAllSettings()">Lưu Cài Đặt</button>
+    </div>
+
+    <!-- TAB AI -->
+    <div id="tab-ai" style="display: none;">
+      <h2>Cấu hình Trợ lý AI</h2>
+      <div class="setting-group">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Bật Trợ Lý AI</div>
+            <div class="setting-desc">Hiển thị bong bóng AI và tính năng tự động viết thư/tóm tắt</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="aiEnabledToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Mô hình AI</div>
+            <div class="setting-desc">Chọn mô hình AI sẽ hỗ trợ bạn</div>
+          </div>
+          <select id="aiModelSelect" style="width: 200px;">
+            <option value="mock">Mặc định (Mô phỏng)</option>
+            <option value="gpt-3.5">OpenAI GPT-3.5</option>
+            <option value="gemini-pro">Google Gemini Pro</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">API Key</div>
+            <div class="setting-desc">Khoá API từ nhà cung cấp dịch vụ AI</div>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="password" id="aiApiKey" style="width: 200px;" placeholder="Nhập API Key">
+            <button class="btn-save" onclick="verifyAiKey()" style="float: none; padding: 6px 12px; background-color: #34c759;">Kiểm tra</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn-save" onclick="saveAllSettings()">Lưu Cài Đặt</button>
+    </div>
+
+    <!-- TAB CHAT HUB -->
+    <div id="tab-chathub" style="display:none;">
+      <h2>&#128172; Quản lý Chat Hub</h2>
+      <div class="setting-group">
+        <div style="margin-bottom: 12px;">
+          <div class="setting-label" style="margin-bottom: 4px;">Các tab hiện tại</div>
+          <div class="setting-desc">Kéo để sắp xếp lại. Tab loại “Tích hợp sẵn” không thể xóa.</div>
+        </div>
+        <div id="chathub-list" style="margin-bottom: 16px; min-height: 40px;"></div>
+        <hr style="border:none; border-top:1px solid #eaeaea; margin: 12px 0;">
+        <div class="setting-label" style="margin-bottom: 8px;">Thêm tab mới</div>
+        <div style="display:flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <input id="cht-name" placeholder="Tên (VD: Zalo)" style="width:100px;">
+          <input id="cht-icon" placeholder="&#128230;" style="width:50px; text-align:center;">
+          <input id="cht-url" placeholder="URL (VD: https://chat.zalo.me)" style="flex:1; min-width:180px; width:auto;">
+          <button class="btn-add" onclick="addChatTab()" style="margin-top:0; float:none;">+ Thêm</button>
+        </div>
+      </div>
+      <button class="btn-save" onclick="saveChatTabs()">Lưu Chat Hub</button>
+    </div>
+
+  </div>
+  <div class="toast" id="toast">Đã lưu cài đặt thành công!</div>
+
+  <script>
+    // Tabs logic
+    const tabBtnSecurity = document.getElementById('tab-btn-security');
+    const tabBtnHotkeys = document.getElementById('tab-btn-hotkeys');
+    const tabBtnAi = document.getElementById('tab-btn-ai');
+    const tabBtnChathub = document.getElementById('tab-btn-chathub');
+    const tabBtnDnd = document.getElementById('tab-btn-dnd');
+    
+    const tabSecurity = document.getElementById('tab-security');
+    const tabHotkeys = document.getElementById('tab-hotkeys');
+    const tabAi = document.getElementById('tab-ai');
+    const tabChathub = document.getElementById('tab-chathub');
+    const tabDnd = document.getElementById('tab-dnd');
+
+    function hideAllTabs() {
+      [tabSecurity, tabHotkeys, tabAi, tabChathub, tabDnd].forEach(t => t.style.display = 'none');
+      [tabBtnSecurity, tabBtnHotkeys, tabBtnAi, tabBtnChathub, tabBtnDnd].forEach(b => b.classList.remove('active'));
+    }
+
+    tabBtnSecurity.addEventListener('click', () => {
+      hideAllTabs();
+      tabBtnSecurity.classList.add('active');
+      tabSecurity.style.display = 'block';
+    });
+
+    tabBtnHotkeys.addEventListener('click', () => {
+      hideAllTabs();
+      tabBtnHotkeys.classList.add('active');
+      tabHotkeys.style.display = 'block';
+    });
+
+    tabBtnAi.addEventListener('click', () => {
+      hideAllTabs();
+      tabBtnAi.classList.add('active');
+      tabAi.style.display = 'block';
+    });
+
+    tabBtnChathub.addEventListener('click', () => {
+      hideAllTabs();
+      tabBtnChathub.classList.add('active');
+      tabChathub.style.display = 'block';
+      loadChatHubList();
+    });
+
+    tabBtnDnd.addEventListener('click', () => {
+      hideAllTabs();
+      tabBtnDnd.classList.add('active');
+      tabDnd.style.display = 'block';
+    });
+
+    // Also need to add tabDnd to filters tab check
+    const tabBtnFilters = document.getElementById('tab-btn-filters');
+    const tabFilters = document.getElementById('tab-filters');
+    tabBtnFilters?.addEventListener('click', () => {
+      hideAllTabs();
+      tabBtnFilters.classList.add('active');
+      if (tabFilters) tabFilters.style.display = 'block';
+    });
+
+    // ---- Chat Hub Manager Logic ----
+    let editableChatTabs = [];
+
+    async function loadChatHubList() {
+      editableChatTabs = await window.settingsAPI.getChatTabs();
+      renderChatHubList();
+    }
+
+    function renderChatHubList() {
+      const container = document.getElementById('chathub-list');
+      container.innerHTML = '';
+      editableChatTabs.forEach((tab, idx) => {
+        const isBuiltin = tab.type === 'builtin';
+        const row = document.createElement('div');
+        row.style = 'display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #eaeaea; cursor: grab; background: #fff; transition: background 0.2s;';
+        row.draggable = true;
+        
+        row.innerHTML = `
+          <span style="color:#aaa; cursor:grab; margin-right:4px;">⋮⋮</span>
+          <span style="font-size:18px; width:24px; text-align:center;">${tab.icon || '🌐'}</span>
+          <span style="flex:1; font-size:14px; font-weight:500;">${tab.name}</span>
+          <span style="font-size:12px; color:#999; flex:2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${isBuiltin ? '(Tích hợp sẵn)' : (tab.url || '')}</span>
+          ${isBuiltin ? '<span style="font-size:11px; color:#007aff; padding:2px 6px; background:#e8f0fe; border-radius:4px;">Mặc định</span>' : `<button onclick="removeChatTab(${idx})" style="background:#ff3b30; color:white; border:none; padding:4px 8px; border-radius:5px; cursor:pointer; font-size:12px;">Xóa</button>`}
+        `;
+        
+        // --- Drag & Drop logic ---
+        row.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', idx);
+          row.style.opacity = '0.5';
+        });
+        row.addEventListener('dragend', () => {
+          row.style.opacity = '1';
+        });
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault(); // Cho phép drop
+          row.style.borderTop = '2px solid #007aff';
+          row.style.background = '#f5f5f5';
+        });
+        row.addEventListener('dragleave', () => {
+          row.style.borderTop = '';
+          row.style.background = '#fff';
+        });
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.style.borderTop = '';
+          row.style.background = '#fff';
+          
+          const draggedIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+          const targetIdx = idx;
+          if (draggedIdx !== targetIdx && !isNaN(draggedIdx)) {
+            const [draggedItem] = editableChatTabs.splice(draggedIdx, 1);
+            editableChatTabs.splice(targetIdx, 0, draggedItem);
+            renderChatHubList();
+          }
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    window.removeChatTab = (idx) => {
+      editableChatTabs.splice(idx, 1);
+      renderChatHubList();
+    };
+
+    window.addChatTab = () => {
+      const name = document.getElementById('cht-name').value.trim();
+      const icon = document.getElementById('cht-icon').value.trim() || '🌐';
+      let url = document.getElementById('cht-url').value.trim();
+      if (!name || !url) { alert('Vui lòng nhập Tên và URL!'); return; }
+      if (!url.startsWith('http')) url = 'https://' + url;
+      // Dùng URL làm ID để partition ổn định (giữ đăng nhập khi xóa/thêm lại)
+      const stableId = 'custom_' + url.replace(/https?:\/\//,'').replace(/[^a-zA-Z0-9]/g,'_').substring(0, 40);
+      editableChatTabs.push({ id: stableId, name, icon, type: 'web', url });
+      renderChatHubList();
+      document.getElementById('cht-name').value = '';
+      document.getElementById('cht-icon').value = '';
+      document.getElementById('cht-url').value = '';
+    };
+
+    window.saveChatTabs = async () => {
+      await window.settingsAPI.saveChatTabs(editableChatTabs);
+      const toast = document.getElementById('toast');
+      toast.textContent = 'Đã lưu Chat Hub!';
+      toast.style.opacity = 1;
+      setTimeout(() => { toast.style.opacity = 0; toast.textContent = 'Đã lưu cài đặt thành công!'; }, 2000);
+    };
+
+
+    // Load config from main process
+    window.settingsAPI.getConfig().then(config => {
+      document.getElementById('pinInput').value = config.appLockPin || '';
+      
+      let savedMs = config.lockTimeout || 0;
+      if (savedMs > 0 && savedMs % 60000 === 0) {
+        document.getElementById('timeoutValue').value = savedMs / 60000;
+        document.getElementById('timeoutUnit').value = "60000";
+      } else {
+        document.getElementById('timeoutValue').value = savedMs / 1000;
+        document.getElementById('timeoutUnit').value = "1000";
+      }
+      document.getElementById('trackingToggle').checked = config.antiTracking || false;
+      document.getElementById('wallpaperToggle').checked = config.dynamicWallpaper || false;
+      document.getElementById('privacyBlurToggle').checked = config.privacyBlur || false;
+      document.getElementById('chromeVersionBump').value = typeof config.chromeVersionBump === 'number' ? config.chromeVersionBump : 20;
+      
+      document.getElementById('hotkeyCompose').value = config.hotkeys?.compose || 'CommandOrControl+Shift+C';
+      document.getElementById('hotkeySpotlight').value = config.hotkeys?.spotlight || 'CommandOrControl+K';
+      
+      if (config.aiConfig) {
+        document.getElementById('aiEnabledToggle').checked = config.aiConfig.enabled !== false; // Default is true
+        document.getElementById('aiModelSelect').value = config.aiConfig.model || 'mock';
+        document.getElementById('aiApiKey').value = config.aiConfig.apiKey || '';
+      }
+
+      // DND settings
+      const dnd = config.dnd || {};
+      document.getElementById('dndEnabled').checked = dnd.enabled || false;
+      document.getElementById('dndStart').value = dnd.startHour ?? 22;
+      document.getElementById('dndEnd').value = dnd.endHour ?? 7;
+      updateDndPreview();
+    });
+
+    function updateDndPreview() {
+      const enabled = document.getElementById('dndEnabled').checked;
+      const start = parseInt(document.getElementById('dndStart').value) || 22;
+      const end = parseInt(document.getElementById('dndEnd').value) || 7;
+      const preview = document.getElementById('dnd-preview');
+      if (!preview) return;
+      if (enabled) {
+        const s = `${String(start).padStart(2,'0')}:00`;
+        const e = `${String(end).padStart(2,'0')}:00`;
+        preview.innerHTML = `🔕 Đang hoạt động: Thông báo bị tắt từ <b>${s}</b> đến <b>${e}</b> mỗi ngày.`;
+      } else {
+        preview.innerHTML = '✅ Chế độ Không làm phiền hiện đang tắt.';
+      }
+    }
+    document.getElementById('dndEnabled')?.addEventListener('change', updateDndPreview);
+    document.getElementById('dndStart')?.addEventListener('input', updateDndPreview);
+    document.getElementById('dndEnd')?.addEventListener('input', updateDndPreview);
+
+    function saveAllSettings() {
+      const pin = document.getElementById('pinInput').value;
+      const val = parseInt(document.getElementById('timeoutValue').value, 10) || 0;
+      const unit = parseInt(document.getElementById('timeoutUnit').value, 10) || 1000;
+      const lockTimeout = val * unit;
+      const antiTracking = document.getElementById('trackingToggle').checked;
+      const dynamicWallpaper = document.getElementById('wallpaperToggle').checked;
+      const privacyBlur = document.getElementById('privacyBlurToggle').checked;
+      const chromeVersionBump = parseInt(document.getElementById('chromeVersionBump').value, 10) || 20;
+
+      const hc = document.getElementById('hotkeyCompose').value;
+      const hs = document.getElementById('hotkeySpotlight').value;
+      const aiEnabled = document.getElementById('aiEnabledToggle').checked;
+      const model = document.getElementById('aiModelSelect').value;
+      const apiKey = document.getElementById('aiApiKey').value;
+
+      window.settingsAPI.saveConfig({
+        appLockPin: pin,
+        lockTimeout,
+        antiTracking,
+        dynamicWallpaper,
+        privacyBlur,
+        chromeVersionBump,
+        hotkeys: { compose: hc, spotlight: hs },
+        aiConfig: { enabled: aiEnabled, model, apiKey },
+        dnd: {
+          enabled: document.getElementById('dndEnabled').checked,
+          startHour: parseInt(document.getElementById('dndStart').value) || 22,
+          endHour: parseInt(document.getElementById('dndEnd').value) || 7
+        }
+      });
+      
+      const toast = document.getElementById('toast');
+      toast.style.opacity = 1;
+      setTimeout(() => toast.style.opacity = 0, 2000);
+    }
+    
+    async function verifyAiKey() {
+      const model = document.getElementById('aiModelSelect').value;
+      const apiKey = document.getElementById('aiApiKey').value;
+      const result = await window.settingsAPI.verifyAiKey(model, apiKey);
+      alert(result.message);
+    }
+    
+    window.settingsAPI.onThemeUpdated((event, isDark) => {
+      if (isDark) document.body.classList.add('dark');
+      else document.body.classList.remove('dark');
+    });
+
+    if (window.settingsAPI.onApplyCustomTheme) {
+      window.settingsAPI.onApplyCustomTheme((t) => {
+        let style = document.getElementById('custom-theme-style');
+        if (!style) {
+          style = document.createElement('style');
+          style.id = 'custom-theme-style';
+          document.head.appendChild(style);
+        }
+        const isDark = t.bg.match(/^#[0-5]/) ? true : false;
+        if (isDark) document.body.classList.add('dark');
+        else document.body.classList.remove('dark');
+        
+        style.textContent = `
+          body, body.dark { background-color: ${t.bg} !important; color: ${t.text} !important; }
+          #sidebar, body.dark #sidebar { background-color: ${t.sidebar} !important; }
+          .setting-group, body.dark .setting-group { background: ${t.bg} !important; border-color: rgba(150,150,150,0.2) !important; box-shadow: 0 1px 3px rgba(0,0,0,0.2) !important; }
+          .nav-item.active, body.dark .nav-item.active { background-color: ${t.accent} !important; color: #fff !important; }
+          button.btn-save { background-color: ${t.accent} !important; }
+          input[type="text"], input[type="password"], select { background: rgba(150,150,150,0.1) !important; color: ${t.text} !important; border: 1px solid rgba(150,150,150,0.3) !important; }
+        `;
+      });
+    }
+  </script>
+
+
+
+<script>
+  (function() {
+    // Apply theme CSS to document
+    function applyThemeObj(t) {
+      if (!t || typeof t !== 'object') return;
+      let style = document.getElementById('custom-theme-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'custom-theme-style';
+        document.head.appendChild(style);
+      }
+      const isDark = t.dark !== undefined ? t.dark : (t.bg && parseInt(t.bg.slice(1,3),16) < 80);
+      if (isDark) document.body.classList.add('dark');
+      else document.body.classList.remove('dark');
+      
+      // Override ALL CSS variables used by the page
+      style.textContent = `
+        :root {
+          --bg: ${t.bg} !important;
+          --surface: ${t.sidebar} !important;
+          --surface2: ${t.sidebar} !important;
+          --sidebar: ${t.sidebar} !important;
+          --accent: ${t.accent} !important;
+          --text: ${t.text} !important;
+          --text-muted: ${t.text}99 !important;
+          --border: ${t.accent}33 !important;
+        }
+        body, body.dark {
+          background-color: var(--bg) !important;
+          color: var(--text) !important;
+        }
+        #titlebar, .title-bar, header, .header, .toolbar, #toolbar {
+          background-color: var(--surface) !important;
+          border-color: var(--border) !important;
+        }
+        #sidebar, nav, .nav, .sidebar {
+          background-color: var(--surface) !important;
+        }
+        .setting-group, .card, .modal, .dialog, .panel, .box,
+        .att-card, .download-item, .analytics-card, .chat-message,
+        .filter-btn, .preset-btn, .nav-item, #grid-container, .chat-input-area {
+          background-color: var(--surface2) !important;
+          border-color: var(--border) !important;
+          color: var(--text) !important;
+        }
+        .filter-btn.active, .nav-item.active, .btn-primary,
+        .filter-btn:hover, button.btn-save, #btn-send-chat,
+        .att-type-badge {
+          background-color: var(--accent) !important;
+          border-color: var(--accent) !important;
+          color: #fff !important;
+        }
+        input[type="text"], input[type="password"], input[type="email"],
+        input[type="search"], textarea, select, #search, #chat-input {
+          background-color: var(--bg) !important;
+          color: var(--text) !important;
+          border-color: var(--border) !important;
+        }
+        a { color: var(--accent) !important; }
+        .progress-bar { background-color: var(--accent) !important; }
+        button.close-btn:not(:hover), .close-btn:not(:hover) { color: var(--text) !important; }
+        #empty-state h2, h1, h2, h3 { color: var(--text) !important; }
+        p, span, label { color: var(--text) !important; }
+      `;
+    }
+
+    // Find the right API bridge
+    function getApplyFn(apiObj) {
+      if (apiObj && apiObj.onApplyCustomTheme) return (cb) => apiObj.onApplyCustomTheme(cb);
+      return null;
+    }
+    function getGetFn(apiObj) {
+      if (apiObj && apiObj.getCurrentTheme) return () => apiObj.getCurrentTheme();
+      return null;
+    }
+
+    const apis = [
+      window.electronAPI,
+      window.settingsAPI,
+      window.analyticsAPI,
+      window.attachmentHubAPI
+    ];
+
+    let applyFn = null, getFn = null;
+    for (const api of apis) {
+      if (!applyFn) applyFn = getApplyFn(api);
+      if (!getFn) getFn = getGetFn(api);
+    }
+
+    // Fallback: direct ipcRenderer for nodeIntegration=true windows
+    if (!applyFn && typeof require !== 'undefined') {
+      try {
+        const { ipcRenderer } = require('electron');
+        applyFn = (cb) => ipcRenderer.on('apply-custom-theme', (e, t) => cb(t));
+        getFn = () => ipcRenderer.invoke('get-current-theme-state');
+      } catch(e) {}
+    }
+
+    // 1. Listen for future theme changes
+    if (applyFn) {
+      applyFn(applyThemeObj);
+    }
+
+    // 2. Fetch and apply current theme immediately on load
+    if (getFn) {
+      getFn().then(state => {
+        if (state && state.currentThemeObj) {
+          applyThemeObj(state.currentThemeObj);
+        }
+      }).catch(() => {});
+    }
+  })();
+</script>
+</body>
+
+
+
+</html>

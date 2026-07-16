@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Theme Customizer</title>
+  <style>
+    :root {
+      --bg: #1c1e26;
+      --text: #e8eaed;
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #8ab4f8;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      user-select: none;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-sizing: border-box;
+      border-radius: 8px;
+    }
+    .title-bar {
+      -webkit-app-region: drag;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 14px;
+      justify-content: space-between;
+    }
+    .close-btn {
+      -webkit-app-region: no-drag;
+      cursor: pointer;
+      font-size: 18px;
+      color: #999;
+      background: none;
+      border: none;
+      outline: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+    }
+    .close-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .content {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .section-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #aaa;
+      margin-bottom: 12px;
+      margin-top: 20px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .preset-btn {
+      background: #2a2d38;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .preset-btn:hover {
+      background: #333644;
+    }
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: rgba(138, 180, 248, 0.1);
+    }
+    .color-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .custom-color-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #2a2d38;
+      padding: 15px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .custom-color-container.active {
+      border-color: var(--accent);
+    }
+    .color-picker-wrapper {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.3);
+      flex-shrink: 0;
+    }
+    input[type="color"] {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      width: 60px;
+      height: 60px;
+      cursor: pointer;
+      border: none;
+    }
+    .custom-desc {
+      font-size: 13px;
+      color: #ccc;
+    }
+    .custom-title {
+      font-weight: 600;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    
+    .auto-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #2a2d38;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+      cursor: pointer;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 20px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #555;
+      transition: .4s;
+      border-radius: 20px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px; width: 16px;
+      left: 2px; bottom: 2px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--accent); }
+    input:checked + .slider:before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+  <div class="title-bar">
+    <span>Theme & Màu sắc</span>
+    <button class="close-btn" id="close-btn">×</button>
+  </div>
+  
+  <div class="content">
+    <div class="section-title">Tuỳ chỉnh màu riêng</div>
+    <div class="custom-color-container" id="custom-container">
+      <div class="color-picker-wrapper">
+        <input type="color" id="custom-color-picker" value="#34a853">
+      </div>
+      <div>
+        <div class="custom-title">Tự chọn màu sắc</div>
+        <div class="custom-desc">Hệ thống sẽ tự động phối màu nền, sidebar và viền cho bạn!</div>
+      </div>
+    </div>
+
+    <div class="section-title">Màu phổ biến</div>
+    <div class="preset-grid" id="preset-grid">
+      <!-- Generated via JS -->
+    </div>
+
+    <label class="auto-toggle">
+      <div>
+        <div class="custom-title">Tự động đổi theo giờ</div>
+        <div class="custom-desc">Sáng/Chiều màu sáng, Tối/Đêm màu tối</div>
+      </div>
+      <div class="switch">
+        <input type="checkbox" id="auto-theme-toggle">
+        <span class="slider"></span>
+      </div>
+    </label>
+  </div>
+
+  <script>
+    let THEMES = {};
+    let currentThemeKey = '';
+    let isAuto = false;
+
+    // Helper: Convert HEX to HSL
+    function hexToHSL(hex) {
+      let r = 0, g = 0, b = 0;
+      if (hex.length == 4) {
+        r = "0x" + hex[1] + hex[1];
+        g = "0x" + hex[2] + hex[2];
+        b = "0x" + hex[3] + hex[3];
+      } else if (hex.length == 7) {
+        r = "0x" + hex[1] + hex[2];
+        g = "0x" + hex[3] + hex[4];
+        b = "0x" + hex[5] + hex[6];
+      }
+      r /= 255; g /= 255; b /= 255;
+      let cmin = Math.min(r,g,b), cmax = Math.max(r,g,b), delta = cmax - cmin,
+          h = 0, s = 0, l = 0;
+      if (delta == 0) h = 0;
+      else if (cmax == r) h = ((g - b) / delta) % 6;
+      else if (cmax == g) h = (b - r) / delta + 2;
+      else h = (r - g) / delta + 4;
+      h = Math.round(h * 60);
+      if (h < 0) h += 360;
+      l = (cmax + cmin) / 2;
+      s = delta == 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+      s = +(s * 100).toFixed(1);
+      l = +(l * 100).toFixed(1);
+      return {h, s, l};
+    }
+
+    // Helper: HSL to HEX
+    function hslToHex(h, s, l) {
+      s /= 100; l /= 100;
+      let c = (1 - Math.abs(2 * l - 1)) * s,
+          x = c * (1 - Math.abs((h / 60) % 2 - 1)),
+          m = l - c/2, r = 0, g = 0, b = 0;
+      if (0 <= h && h < 60) {r = c; g = x; b = 0;}
+      else if (60 <= h && h < 120) {r = x; g = c; b = 0;}
+      else if (120 <= h && h < 180) {r = 0; g = c; b = x;}
+      else if (180 <= h && h < 240) {r = 0; g = x; b = c;}
+      else if (240 <= h && h < 300) {r = x; g = 0; b = c;}
+      else if (300 <= h && h < 360) {r = c; g = 0; b = x;}
+      r = Math.round((r + m) * 255).toString(16);
+      g = Math.round((g + m) * 255).toString(16);
+      b = Math.round((b + m) * 255).toString(16);
+      if (r.length == 1) r = "0" + r;
+      if (g.length == 1) g = "0" + g;
+      if (b.length == 1) b = "0" + b;
+      return "#" + r + g + b;
+    }
+
+    // Auto coordinate colors based on a primary hex color
+    function generateThemeFromColor(hex) {
+      const hsl = hexToHSL(hex);
+      const isLight = hsl.l > 50;
+      
+      let bgL = isLight ? Math.max(90, hsl.l + 10) : Math.max(10, hsl.l - 20);
+      let sideL = isLight ? Math.max(85, hsl.l) : Math.max(5, hsl.l - 25);
+      let textL = isLight ? 20 : 90;
+      let accentL = isLight ? Math.max(30, hsl.l - 30) : Math.min(80, hsl.l + 30);
+
+      const bg = hslToHex(hsl.h, Math.max(hsl.s - 20, 10), bgL);
+      const sidebar = hslToHex(hsl.h, Math.max(hsl.s - 10, 15), sideL);
+      const accent = hslToHex(hsl.h, Math.min(hsl.s + 20, 100), accentL);
+      const text = hslToHex(hsl.h, 10, textL);
+
+      return {
+        name: "Custom",
+        bg: bg,
+        sidebar: sidebar,
+        accent: accent,
+        text: text,
+        dark: !isLight
+      };
+    }
+
+    function renderPresets() {
+      const grid = document.getElementById('preset-grid');
+      grid.innerHTML = '';
+      Object.entries(THEMES).forEach(([key, t]) => {
+        const btn = document.createElement('div');
+        btn.className = `preset-btn ${key === currentThemeKey ? 'active' : ''}`;
+        btn.innerHTML = `
+          <div class="color-circle" style="background: ${t.bg}"></div>
+          <span>${t.name}</span>
+        `;
+        btn.onclick = () => {
+          document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+          document.getElementById('custom-container').classList.remove('active');
+          btn.classList.add('active');
+          currentThemeKey = key;
+          
+          if (isAuto) {
+            document.getElementById('auto-theme-toggle').checked = false;
+            isAuto = false;
+            window.electronAPI.applyCustomTheme('toggle-auto'); // Trigger auto toggle off in main
+          }
+          
+          window.electronAPI.applyCustomTheme(key);
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    document.getElementById('close-btn').onclick = () => {
+      window.electronAPI.closeThemeCustomizer();
+    };
+
+    const colorPicker = document.getElementById('custom-color-picker');
+    const customContainer = document.getElementById('custom-container');
+
+    colorPicker.addEventListener('input', (e) => {
+      const hex = e.target.value;
+      const customTheme = generateThemeFromColor(hex);
+      
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      customContainer.classList.add('active');
+      currentThemeKey = 'custom';
+      
+      if (isAuto) {
+        document.getElementById('auto-theme-toggle').checked = false;
+        isAuto = false;
+        window.electronAPI.applyCustomTheme('toggle-auto'); 
+      }
+
+      window.electronAPI.applyCustomTheme(customTheme);
+    });
+
+    document.getElementById('auto-theme-toggle').addEventListener('change', (e) => {
+      isAuto = e.target.checked;
+      window.electronAPI.applyCustomTheme('toggle-auto');
+    });
+
+    async function init() {
+      const state = await window.electronAPI.getCurrentTheme();
+      THEMES = state.themes;
+      currentThemeKey = state.currentTheme;
+      isAuto = state.isAuto;
+      
+      document.getElementById('auto-theme-toggle').checked = isAuto;
+      if (currentThemeKey === 'custom') customContainer.classList.add('active');
+      renderPresets();
+    }
+
+    init();
+  </script>
+
+
+
+
+<script>
+  (function() {
+    // Apply theme CSS to document
+    function applyThemeObj(t) {
+      if (!t || typeof t !== 'object') return;
+      let style = document.getElementById('custom-theme-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'custom-theme-style';
+        document.head.appendChild(style);
+      }
+      const isDark = t.dark !== undefined ? t.dark : (t.bg && parseInt(t.bg.slice(1,3),16) < 80);
+      if (isDark) document.body.classList.add('dark');
+      else document.body.classList.remove('dark');
+      
+      // Override ALL CSS variables used by the page
+      style.textContent = `
+        :root {
+          --bg: ${t.bg} !important;
+          --surface: ${t.sidebar} !important;
+          --surface2: ${t.sidebar} !important;
+          --sidebar: ${t.sidebar} !important;
+          --accent: ${t.accent} !important;
+          --text: ${t.text} !important;
+          --text-muted: ${t.text}99 !important;
+          --border: ${t.accent}33 !important;
+        }
+        body, body.dark {
+          background-color: var(--bg) !important;
+          color: var(--text) !important;
+        }
+        #titlebar, .title-bar, header, .header, .toolbar, #toolbar {
+          background-color: var(--surface) !important;
+          border-color: var(--border) !important;
+        }
+        #sidebar, nav, .nav, .sidebar {
+          background-color: var(--surface) !important;
+        }
+        .setting-group, .card, .modal, .dialog, .panel, .box,
+        .att-card, .download-item, .analytics-card, .chat-message,
+        .filter-btn, .preset-btn, .nav-item, #grid-container, .chat-input-area {
+          background-color: var(--surface2) !important;
+          border-color: var(--border) !important;
+          color: var(--text) !important;
+        }
+        .filter-btn.active, .nav-item.active, .btn-primary,
+        .filter-btn:hover, button.btn-save, #btn-send-chat,
+        .att-type-badge {
+          background-color: var(--accent) !important;
+          border-color: var(--accent) !important;
+          color: #fff !important;
+        }
+        input[type="text"], input[type="password"], input[type="email"],
+        input[type="search"], textarea, select, #search, #chat-input {
+          background-color: var(--bg) !important;
+          color: var(--text) !important;
+          border-color: var(--border) !important;
+        }
+        a { color: var(--accent) !important; }
+        .progress-bar { background-color: var(--accent) !important; }
+        button.close-btn:not(:hover), .close-btn:not(:hover) { color: var(--text) !important; }
+        #empty-state h2, h1, h2, h3 { color: var(--text) !important; }
+        p, span, label { color: var(--text) !important; }
+      `;
+    }
+
+    // Find the right API bridge
+    function getApplyFn(apiObj) {
+      if (apiObj && apiObj.onApplyCustomTheme) return (cb) => apiObj.onApplyCustomTheme(cb);
+      return null;
+    }
+    function getGetFn(apiObj) {
+      if (apiObj && apiObj.getCurrentTheme) return () => apiObj.getCurrentTheme();
+      return null;
+    }
+
+    const apis = [
+      window.electronAPI,
+      window.settingsAPI,
+      window.analyticsAPI,
+      window.attachmentHubAPI
+    ];
+
+    let applyFn = null, getFn = null;
+    for (const api of apis) {
+      if (!applyFn) applyFn = getApplyFn(api);
+      if (!getFn) getFn = getGetFn(api);
+    }
+
+    // Fallback: direct ipcRenderer for nodeIntegration=true windows
+    if (!applyFn && typeof require !== 'undefined') {
+      try {
+        const { ipcRenderer } = require('electron');
+        applyFn = (cb) => ipcRenderer.on('apply-custom-theme', (e, t) => cb(t));
+        getFn = () => ipcRenderer.invoke('get-current-theme-state');
+      } catch(e) {}
+    }
+
+    // 1. Listen for future theme changes
+    if (applyFn) {
+      applyFn(applyThemeObj);
+    }
+
+    // 2. Fetch and apply current theme immediately on load
+    if (getFn) {
+      getFn().then(state => {
+        if (state && state.currentThemeObj) {
+          applyThemeObj(state.currentThemeObj);
+        }
+      }).catch(() => {});
+    }
+  })();
+</script>
+</body>
+
+
+
+
+</html>

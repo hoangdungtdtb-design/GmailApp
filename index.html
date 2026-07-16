@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gmail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: transparent;
+      color: #202124;
+      font-family: Roboto, Arial, sans-serif;
+      user-select: none;
+      overflow: hidden;
+      transition: background-color 0.3s, color 0.3s;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    body.dark {
+      background-color: transparent;
+      color: #e8eaed;
+    }
+    
+    /* TITLE BAR */
+    #title-bar {
+      display: flex;
+      height: 40px;
+      align-items: center;
+      -webkit-app-region: drag; /* Makes the title bar draggable */
+      padding: 0 10px 0 10px; /* Adjusted padding to move buttons to far right */
+      width: 100%;
+      box-sizing: border-box;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+      background: transparent;
+    }
+    body.dark #title-bar {
+      border-bottom-color: rgba(255,255,255,0.1);
+    }
+    .drag-region {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .window-title {
+      font-size: 13px;
+      color: inherit;
+      margin-left: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .macos-btn {
+      width: 12px; height: 12px; border-radius: 50%; cursor: pointer;
+      -webkit-app-region: no-drag; position: relative;
+    }
+    .macos-btn.close { background-color: #ff5f56; }
+    .macos-btn.minimize { background-color: #ffbd2e; }
+    .macos-btn.maximize { background-color: #27c93f; }
+    .macos-btn:hover::after {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.2); border-radius: 50%;
+    }
+    .app-tab {
+      display: flex; align-items: center; padding: 4px 12px; background: transparent;
+      border-radius: 6px; font-size: 13px; -webkit-app-region: no-drag; cursor: pointer;
+      margin-right: 4px; max-width: 150px; transition: background 0.2s; border: 1px solid transparent;
+      pointer-events: auto;
+      z-index: 50;
+    }
+    .app-tab * {
+      -webkit-app-region: no-drag;
+      pointer-events: none;
+    }
+    .app-tab:hover { background: rgba(0,0,0,0.05); }
+    body.dark .app-tab:hover { background: rgba(255,255,255,0.1); }
+    .app-tab.active { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-color: rgba(0,0,0,0.1); }
+    body.dark .app-tab.active { background: #3c4043; border-color: rgba(255,255,255,0.1); }
+    .tab-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .tab-close { margin-left: 8px; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; opacity: 0.6; }
+    .tab-close:hover { opacity: 1; background: rgba(255,0,0,0.1); color: red; }
+    .tab-close svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2; }
+    .title-buttons {
+      display: flex;
+      align-items: center;
+      -webkit-app-region: no-drag;
+      gap: 8px;
+      z-index: 10;
+    }
+    /* Weather Widget */
+    #weather-widget {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 20px;
+      background: rgba(0,0,0,0.06);
+      font-size: 12px; color: #5f6368;
+      -webkit-app-region: no-drag;
+      cursor: default; white-space: nowrap;
+    }
+    body.dark #weather-widget { background: rgba(255,255,255,0.08); color: #9aa0a6; }
+    #weather-widget .weather-icon { font-size: 16px; }
+    /* Music Player */
+    #music-player {
+      position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: #1c1e26; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px; padding: 10px; width: 140px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      display: none; flex-direction: column; gap: 8px; z-index: 999;
+    }
+    #music-player.visible { display: flex; }
+    .music-track-btn {
+      background: rgba(255,255,255,0.07); border: none; color: #e8eaed;
+      border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 11px;
+      text-align: left; transition: background 0.2s; font-family: inherit;
+    }
+    .music-track-btn:hover, .music-track-btn.playing { background: #1a73e8; color: white; }
+    #music-stop-btn {
+      background: rgba(234,67,53,0.2); border: none; color: #ea4335;
+      border-radius: 8px; padding: 5px; cursor: pointer; font-size: 11px;
+      font-family: inherit; font-weight: 600;
+    }
+    #music-stop-btn:hover { background: rgba(234,67,53,0.4); }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #5f6368;
+      -webkit-app-region: no-drag;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    body.dark .icon-btn {
+      color: #9aa0a6;
+    }
+    .icon-btn:hover {
+      background: #f1f3f4;
+      color: #202124;
+      border-radius: 8px;
+    }
+    body.dark .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e8eaed;
+      border-radius: 8px;
+    }
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    /* MAIN CONTAINER */
+    #main-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 40px);
+      position: relative;
+    }
+    /* SIDEBAR */
+    #sidebar {
+      width: 46px;
+      background-color: transparent;
+      border-right: 1px solid rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 10px;
+      gap: 12px;
+      transition: width 0.3s, padding 0.3s, border 0.3s;
+      overflow: hidden;
+    }
+    #sidebar.collapsed {
+      width: 0;
+      padding: 0;
+      border: none;
+    }
+    #sidebar.collapsed #btn-expand-sidebar {
+      display: flex !important;
+      margin-top: auto;
+      margin-bottom: 20px;
+    }
+    .filter-icon-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: opacity 0.2s; color: white;
+    }
+    .filter-icon-btn:hover { opacity: 0.8; }
+    .filter-icon-btn svg { width: 18px; height: 18px; fill: white; }
+    
+    .account-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #e8eaed;
+      color: #202124;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+      -webkit-app-region: no-drag;
+      flex-shrink: 0;
+    }
+    .account-btn.active {
+      background-color: #1a73e8;
+      color: white;
+      box-shadow: 0 4px 10px rgba(26,115,232,0.4);
+    }
+    
+    /* Workspace Switcher */
+    .workspace-switcher {
+      display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px;
+      background: rgba(0,0,0,0.05); padding: 5px; border-radius: 20px;
+    }
+    body.dark .workspace-switcher { background: rgba(255,255,255,0.05); }
+    .ws-btn {
+      width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: bold; cursor: pointer; color: #555; transition: 0.2s;
+    }
+    body.dark .ws-btn { color: #aaa; }
+    .ws-btn.active { background: white; color: #1a73e8; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    body.dark .ws-btn.active { background: #333; color: #8ab4f8; }
+    
+    .account-btn:hover {
+      background-color: #d4d6d8;
+    }
+    body.dark .account-btn {
+      background-color: #3c4043;
+      color: #e8eaed;
+    }
+    body.dark .account-btn.active {
+      border-color: #8ab4f8;
+    }
+    .account-btn:hover {
+      opacity: 0.8;
+    }
+    /* SPOTLIGHT SEARCH */
+    #spotlight-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(5px);
+      z-index: 10000; display: none; align-items: flex-start; justify-content: center;
+      padding-top: 15vh; opacity: 0; transition: opacity 0.2s;
+    }
+    #spotlight-overlay.show { display: flex; opacity: 1; }
+    #spotlight-box {
+      width: 600px; max-width: 90%; background: #ffffff;
+      border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      display: flex; align-items: center; padding: 12px 20px;
+      transform: translateY(-20px); transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    #spotlight-overlay.show #spotlight-box { transform: translateY(0); }
+    body.dark #spotlight-box { background: #3c4043; color: #e8eaed; }
+    #spotlight-box svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; margin-right: 15px; opacity: 0.6; }
+    #spotlight-input {
+      flex: 1; border: none; outline: none; font-size: 20px;
+      background: transparent; color: inherit; padding: 10px 0;
+    }
+    /* QUICK NOTES */
+    #quick-notes {
+      position: fixed; top: 40px; right: -320px; bottom: 0; width: 320px;
+      background: rgba(255,255,255,0.85); backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0,0,0,0.1);
+      box-shadow: -5px 0 15px rgba(0,0,0,0.05);
+      z-index: 9000; display: flex; flex-direction: column;
+      transition: right 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    #quick-notes.show { right: 0; }
+    body.dark #quick-notes { background: rgba(32,33,36,0.85); border-color: rgba(255,255,255,0.1); }
+    .notes-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px; border-bottom: 1px solid rgba(0,0,0,0.1); }
+    body.dark .notes-header { border-color: rgba(255,255,255,0.1); }
+    .notes-header h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    #notes-textarea {
+      flex: 1; border: none; outline: none; background: transparent;
+      padding: 15px; font-size: 14px; font-family: inherit; color: inherit;
+      resize: none; line-height: 1.5;
+    }
+    /* AI CHAT PANEL */
+    .account-btn.add-btn {
+      background-color: transparent;
+      border: 2px dashed #dadce0;
+      color: #5f6368;
+    }
+    body.dark .account-btn.add-btn {
+      border-color: #5f6368;
+      color: #9aa0a6;
+    }
+    /* EMPTY CONTENT AREA (FOR WEBCONTENTSVIEW) */
+    #content-area {
+      flex: 1;
+      background: transparent;
+    }
+    /* PERSISTENT SIDEBAR TOGGLE */
+    #persistent-sidebar-toggle {
+      position: absolute;
+      bottom: 15px;
+      left: 15px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1000;
+      transition: all 0.2s;
+      color: #5f6368;
+    }
+    #persistent-sidebar-toggle:hover { background: #f1f3f4; }
+    body.dark #persistent-sidebar-toggle { background: #3c4043; box-shadow: 0 2px 8px rgba(0,0,0,0.5); color: #e8eaed; }
+    body.dark #persistent-sidebar-toggle:hover { background: #5f6368; }
+    /* AI BUBBLE */
+    #ai-bubble {
+      position: absolute;
+      bottom: 30px;
+      right: 30px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1a73e8, #8ab4f8);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(26,115,232,0.4);
+      z-index: 10000;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    #ai-bubble:hover {
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 8px 25px rgba(26,115,232,0.6);
+    }
+    #ai-bubble svg { width: 26px; height: 26px; fill: currentColor; }
+    
+    /* RESPONSIVE MINI MODE */
+    @media (max-width: 750px) {
+      #titlebar-clock, 
+      #weather-widget, 
+      #inbox-zero-widget, 
+      #btn-calendar, 
+      #btn-sticky-notes, 
+      #btn-compose,
+      #btn-reload,
+      #btn-back {
+        display: none !important;
+      }
+      .drag-region {
+        justify-content: flex-start;
+      }
+      .title-buttons {
+        gap: 2px;
+      }
+      #title-bar {
+        padding: 0 4px;
+      }
+      .app-tab {
+        max-width: 100px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TITLE BAR -->
+  <div id="title-bar">
+    <div class="title-buttons">
+      <!-- Back button -->
+      <div class="icon-btn" id="btn-back" title="Quay lại">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </div>
+      <!-- Reload button -->
+      <div class="icon-btn" id="btn-reload" title="Tải lại">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </div>
+      <!-- Sidebar Toggle -->
+      <div class="icon-btn" id="titlebar-sidebar-toggle" title="Ẩn/Hiện Sidebar">
+        <svg viewBox="0 0 24 24"><path id="sidebar-toggle-icon" d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
+      </div>
+    </div>
+    
+    <div class="drag-region" style="display: flex; align-items: center; gap: 5px; flex: 1; padding-left: 10px; ">
+      <div class="app-tab active" id="tab-gmail" style="padding: 5px 10px; font-weight: 500;" title="Gmail">
+        <span class="window-title" style="margin-left: 0;">✉️ Gmail</span>
+      </div>
+      <div class="app-tab" id="tab-calendar" style="padding: 5px 10px; font-weight: 500;" title="Lịch">
+        <span class="window-title" style="margin-left: 0;">📅 Lịch</span>
+      </div>
+      <div class="app-tab" id="tab-tasks" style="padding: 5px 10px; font-weight: 500;" title="Công việc">
+        <span class="window-title" style="margin-left: 0;">✅ Tasks</span>
+      </div>
+      <div id="titlebar-clock" style="position: absolute; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: bold; color: #5f6368;"></div>
+    </div>
+    <!-- Weather Widget in titlebar -->
+    <div id="weather-widget" style="display:none;">
+      <span class="weather-icon" id="weather-icon">☀️</span>
+      <span id="weather-temp">--C</span>
+      <span id="weather-city" style="opacity:0.7;"></span>
+    </div>
+    <!-- Inbox Zero Tracker Widget -->
+    <div id="inbox-zero-widget" title="Inbox Zero Tracker - Số thư chưa đọc hôm nay" style="display:flex;align-items:center;gap:6px;padding:3px 10px;background:rgba(138,180,248,0.1);border-radius:20px;cursor:pointer;font-size:12px;color:#8ab4f8;font-weight:600;border:1px solid rgba(138,180,248,0.2);transition:all 0.2s;">
+      <span id="inbox-zero-icon">📩</span>
+      <div style="display:flex;flex-direction:column;gap:1px;">
+        <span id="inbox-zero-count">--</span>
+        <div style="width:60px;height:3px;background:rgba(138,180,248,0.15);border-radius:2px;overflow:hidden;">
+          <div id="inbox-zero-bar" style="height:100%;background:linear-gradient(90deg,#34a853,#8ab4f8);border-radius:2px;width:0%;transition:width 0.5s;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="title-buttons">
+      <!-- Sticky Notes button -->
+      <div class="icon-btn" id="btn-sticky-notes" title="Mở Sticky Notes" style="color: #fbbc04;">
+        <svg viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/></svg>
+      </div>
+      <!-- Quick Compose button -->
+      <div class="icon-btn" id="btn-compose" title="Soạn thư nhanh (Ctrl+Shift+C)" style="color: #ea4335;">
+        <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </div>
+      <!-- Mini Mode button -->
+      <div class="icon-btn" id="btn-mini" title="Mini Mode (Luôn nổi)" style="color: #673ab7;">
+        <svg viewBox="0 0 24 24"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></svg>
+      </div>
+      <!-- Cleanup button -->
+      <div class="icon-btn" id="btn-cleanup" title="Dọn rác tự động" style="color: #ff9800;">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      </div>
+      <!-- Analytics button -->
+      <div class="icon-btn" id="btn-analytics" title="Thống Kê Thói Quen" style="color: #34a853;">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <!-- Focus Mode button -->
+      <div class="icon-btn" id="btn-focus" title="Chế độ tập trung (Focus Mode)" style="color: #9aa0a6;">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+      </div>
+      <!-- Search Builder button -->
+      <div class="icon-btn" id="btn-search-builder" title="Bộ tìm kiếm nâng cao" style="color: #00bcd4;">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+      </div>
+      <!-- Extensions button (Fake) -->
+      <div class="icon-btn" title="Tiện ích mở rộng" style="color: #9c27b0;">
+        <svg viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="8" rx="1"/><path d="M10 8V5c0-.6-.4-1-1-1H6a1 1 0 0 0-1 1v3"/><path d="M19 8V5c0-.6-.4-1-1-1h-3a1 1 0 0 0-1 1v3"/></svg>
+      </div>
+      <!-- Download button -->
+      <div class="icon-btn" id="btn-download" title="Quản lý tải xuống" style="color: #4caf50;">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+      </div>
+      <!-- Settings button -->
+      <div class="icon-btn" id="btn-settings" title="Cài đặt" style="color: #795548;">
+        <svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div>
+      <div style="width: 8px;"></div> <!-- Spacer -->
+      <!-- macOS traffic lights -->
+      <div class="macos-btn minimize" id="btn-minimize" title="Thu nhỏ"></div>
+      <div class="macos-btn maximize" id="btn-maximize" title="Phóng to"></div>
+      <div class="macos-btn close" id="btn-close" title="Đóng"></div>
+      </div>
+  </div>
+  <!-- MAIN CONTAINER -->
+  <div id="main-container">
+    <!-- SIDEBAR (ĐA TÀI KHOẢN) -->
+    <div id="sidebar" class="collapsed">
+      <div class="workspace-switcher" title="Chuyển Workspace (Cá nhân / Công việc)">
+        <div class="ws-btn active" id="ws-work" title="Workspace: Công việc">W</div>
+        <div class="ws-btn" id="ws-personal" title="Workspace: Cá nhân">P</div>
+      </div>
+      <div class="account-btn active ws-work-acc" id="acc-0" title="Tài khoản 1">1</div>
+      <div class="account-btn add-btn" id="btn-split" title="Chia đôi màn hình">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 3h8v18H3V3zm10 0h8v18h-8V3z"/></svg>
+      </div>
+      <div class="account-btn add-btn" id="btn-add-acc" title="Thêm tài khoản">+</div>
+      <div style="flex-grow: 1;"></div>
+      <!-- Music Player Popup -->
+      <div id="music-player">
+        <div style="font-size:11px;color:#9aa0a6;font-weight:600;padding: 0 2px;">🎵 Nhạc nền</div>
+        <button class="music-track-btn" data-src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1" onclick="playMusic(this)">🎧 Lo-Fi Chill</button>
+        <button class="music-track-btn" data-src="https://www.youtube.com/embed/q76bMs-NwRk?autoplay=1" onclick="playMusic(this)">🌧️ Rain Sounds</button>
+        <button class="music-track-btn" data-src="https://www.youtube.com/embed/WHPEKLQID4U?autoplay=1" onclick="playMusic(this)">🌊 Ocean Waves</button>
+        <button class="music-track-btn" data-src="https://www.youtube.com/embed/1ZYbU82GVz4?autoplay=1" onclick="playMusic(this)">🧠 Deep Focus</button>
+        <button id="music-stop-btn" onclick="stopMusic()">⏹️ Dừng nhạc</button>
+        <iframe id="music-iframe" style="display:none;width:0;height:0;" allow="autoplay"></iframe>
+      </div>
+      <div class="account-btn" id="btn-music" title="Nhạc nền Tập trung" style="margin-bottom: 4px; font-size: 16px;">🎵</div>
+      <div class="account-btn" id="btn-theme" title="Đổi Giao diện (Theme)" style="margin-bottom: 4px; font-size: 16px;">🎨</div>
+      <div class="account-btn" id="btn-incognito" title="Phiên Ẩn danh (Incognito)" style="margin-bottom: 4px; font-size: 16px;">🕵️</div>
+      <div class="account-btn" id="btn-chat-hub" title="Trợ lý AI & Chat Hub (Zalo, Messenger...)" style="margin-bottom: 4px; font-size: 16px;">💬</div>
+      <div class="account-btn" id="btn-attachment-hub" title="Kho Tài Liệu (Attachment Hub)" style="margin-bottom: 4px; font-size: 16px;">📁</div>
+      <div class="account-btn" id="btn-bookmark" title="Email đã đánh dấu (Bookmark)" style="margin-bottom: 4px; font-size: 16px;">🔖</div>
+      <div class="account-btn" id="btn-pomodoro" title="Hẹn giờ tập trung (Pomodoro)" style="margin-bottom: 4px; font-size: 16px;">🍅</div>
+      <div class="account-btn" id="btn-zen-mode" title="Zen Mode (Chế độ tập trung)" style="margin-bottom: 20px; font-size: 16px;">🧘</div>
+    </div>
+    
+    <!-- KHÔNG GIAN DÀNH CHO WEBCONTENTSVIEW (GMAIL) -->
+    <div id="content-area"></div>
+  </div>
+  <!-- QUICK NOTES SIDEBAR -->
+  <div id="quick-notes">
+    <div class="notes-header">
+      <h3>Sổ tay chớp nhoáng</h3>
+      <div class="icon-btn" id="btn-close-notes" style="width: 28px; height: 28px;">
+        <svg viewBox="0 0 24 24" style="width: 14px; height: 14px;"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </div>
+    </div>
+    <textarea id="notes-textarea" placeholder="Gõ nội dung cần ghi chú nhanh ở đây... Dữ liệu tự động lưu Offline!"></textarea>
+  </div>
+  <!-- SPOTLIGHT SEARCH OVERLAY -->
+  <div id="spotlight-overlay">
+    <div id="spotlight-box">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="spotlight-input" placeholder="Tìm kiếm nhanh trong Gmail... (Enter tìm)" autocomplete="off">
+    </div>
+  </div>
+  <script>
+    let appConfig = {};
+    // Ẩn Download Manager khi click ra ngoài
+    document.addEventListener('mousedown', (e) => {
+      if (!e.target.closest('#btn-download')) {
+        window.electronAPI.hideManager && window.electronAPI.hideManager();
+      }
+    });
+    // Cập nhật đồng hồ
+    setInterval(() => {
+      const clockEl = document.getElementById('titlebar-clock');
+      if (clockEl) {
+        const now = new Date();
+        clockEl.textContent = now.toLocaleString('vi-VN', { 
+          day: '2-digit', month: '2-digit', year: 'numeric', 
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+      }
+    }, 1000);
+    // Các nút trên Title Bar
+    document.getElementById('btn-back').addEventListener('click', () => {
+      window.electronAPI.goBack();
+    });
+    document.getElementById('btn-reload').addEventListener('click', () => {
+      window.electronAPI.reload();
+    });
+    const btnSticky = document.getElementById('btn-sticky-notes');
+    if (btnSticky) btnSticky.addEventListener('click', () => window.electronAPI.openStickyNotes());
+    
+    const btnCompose = document.getElementById('btn-compose');
+    if (btnCompose) btnCompose.addEventListener('click', () => window.electronAPI.openQuickCompose());
+    
+    const btnAnalytics = document.getElementById('btn-analytics');
+    if (btnAnalytics) btnAnalytics.addEventListener('click', () => window.electronAPI.openAnalytics());
+    // macOS window controls
+    const btnMinimize = document.getElementById('btn-minimize');
+    if (btnMinimize) btnMinimize.addEventListener('click', () => window.electronAPI.minimizeApp());
+    const btnMaximize = document.getElementById('btn-maximize');
+    if (btnMaximize) btnMaximize.addEventListener('click', () => window.electronAPI.maximizeApp());
+    const btnClose = document.getElementById('btn-close');
+    if (btnClose) btnClose.addEventListener('click', () => window.electronAPI.closeApp());
+    document.getElementById('btn-cleanup').addEventListener('click', () => {
+      if (confirm('Tự động quét và chọn tất cả Thư Quảng Cáo / Mạng Xã Hội để bạn xóa hàng loạt.\n\nThực hiện ngay?')) {
+        window.electronAPI.triggerAutoCleanup();
+      }
+    });
+    document.getElementById('btn-focus').addEventListener('click', function() {
+      this.style.color = this.style.color === 'rgb(234, 67, 53)' ? '' : '#ea4335';
+      window.electronAPI.toggleFocusMode();
+    });
+    // ===== ADVANCED SEARCH BUILDER =====
+    document.getElementById('btn-search-builder').addEventListener('click', () => {
+      document.getElementById('search-builder-overlay')?.remove();
+      
+      const overlay = document.createElement('div');
+      overlay.id = 'search-builder-overlay';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99998;display:flex;align-items:flex-start;justify-content:center;padding-top:60px;backdrop-filter:blur(4px);';
+      
+      const box = document.createElement('div');
+      box.style.cssText = 'background:#1c1e26;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:24px;width:520px;box-shadow:0 20px 60px rgba(0,0,0,0.7);';
+      
+      const conditions = [
+        { label: 'Từ người gửi', op: 'from:', placeholder: 'vd: boss@company.com' },
+        { label: 'Gửi đến', op: 'to:', placeholder: 'vd: me@gmail.com' },
+        { label: 'Tiêu đề chứa', op: 'subject:', placeholder: 'vd: Báo cáo tuần' },
+        { label: 'Có từ khóa', op: '', placeholder: 'vd: hợp đồng' },
+        { label: 'Có đính kèm', op: 'has:attachment', placeholder: '', fixed: true },
+        { label: 'Chưa đọc', op: 'is:unread', placeholder: '', fixed: true },
+        { label: 'Có gắn sao', op: 'is:starred', placeholder: '', fixed: true },
+        { label: 'Trong khoảng thời gian', op: 'newer_than:', placeholder: 'vd: 7d, 1m, 1y' },
+        { label: 'Kích thước lớn hơn (MB)', op: 'larger:', placeholder: 'vd: 5m' },
+      ];
+      
+      let activeFilters = {};
+      
+      box.innerHTML = `
+        <div style="font-size:16px;font-weight:700;color:#e8eaed;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+          <span>🔍 Bộ lọc tìm kiếm nâng cao</span>
+          <span style="cursor:pointer;color:#9aa0a6;font-size:20px;" id="sb-close">✕</span>
+        </div>
+        <div id="sb-conditions" style="display:grid;gap:8px;margin-bottom:16px;"></div>
+        <div style="background:rgba(255,255,255,0.04);border-radius:10px;padding:10px 14px;margin-bottom:16px;">
+          <div style="font-size:10px;color:#9aa0a6;margin-bottom:4px;">Câu lệnh tìm kiếm:</div>
+          <div id="sb-preview" style="font-size:13px;color:#8ab4f8;font-family:monospace;word-break:break-all;">Chọn điều kiện phía trên...</div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button id="sb-search-btn" style="flex:1;background:linear-gradient(135deg,#1a73e8,#0d47a1);color:white;border:none;padding:10px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700;">🔍 Tìm kiếm</button>
+          <button id="sb-clear-btn" style="background:rgba(255,255,255,0.05);color:#9aa0a6;border:1px solid rgba(255,255,255,0.1);padding:10px 16px;border-radius:10px;cursor:pointer;font-size:14px;">Xóa tất cả</button>
+        </div>
+      `;
+      
+      const conditionsEl = box.querySelector('#sb-conditions');
+      const previewEl = box.querySelector('#sb-preview');
+      
+      function buildQuery() {
+        const parts = [];
+        conditions.forEach((c, idx) => {
+          if (c.fixed) {
+            if (activeFilters[idx]) parts.push(c.op);
+          } else {
+            const val = activeFilters[idx];
+            if (val) parts.push(c.op + val);
+          }
+        });
+        return parts.join(' ');
+      }
+      
+      function renderConditions() {
+        conditionsEl.innerHTML = '';
+        conditions.forEach((c, idx) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:10px;';
+          
+          if (c.fixed) {
+            const label = document.createElement('label');
+            label.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;color:#e8eaed;font-size:13px;background:rgba(255,255,255,0.04);padding:8px 12px;border-radius:8px;width:100%;';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = !!activeFilters[idx];
+            cb.style.accentColor = '#1a73e8';
+            cb.addEventListener('change', () => {
+              activeFilters[idx] = cb.checked ? true : null;
+              previewEl.textContent = buildQuery() || 'Chọn điều kiện phía trên...';
+            });
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(c.label));
+            row.appendChild(label);
+          } else {
+            const lbl = document.createElement('div');
+            lbl.textContent = c.label;
+            lbl.style.cssText = 'font-size:12px;color:#9aa0a6;width:130px;flex-shrink:0;';
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.placeholder = c.placeholder;
+            inp.value = activeFilters[idx] || '';
+            inp.style.cssText = 'flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#e8eaed;padding:7px 12px;border-radius:8px;font-size:13px;outline:none;';
+            inp.addEventListener('input', () => {
+              activeFilters[idx] = inp.value.trim() || null;
+              previewEl.textContent = buildQuery() || 'Chọn điều kiện phía trên...';
+            });
+            inp.addEventListener('focus', () => inp.style.borderColor = '#1a73e8');
+            inp.addEventListener('blur', () => inp.style.borderColor = 'rgba(255,255,255,0.1)');
+            row.appendChild(lbl);
+            row.appendChild(inp);
+          }
+          conditionsEl.appendChild(row);
+        });
+      }
+      
+      renderConditions();
+      
+      box.querySelector('#sb-close').onclick = () => overlay.remove();
+      box.querySelector('#sb-search-btn').onclick = () => {
+        const q = buildQuery();
+        if (q) { window.electronAPI.applyFilter(q); overlay.remove(); }
+        else alert('Vui lòng chọn ít nhất một điều kiện!');
+      };
+      box.querySelector('#sb-clear-btn').onclick = () => {
+        activeFilters = {};
+        previewEl.textContent = 'Chọn điều kiện phía trên...';
+        renderConditions();
+      };
+      
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.appendChild(box);
+      document.body.appendChild(overlay);
+    });
+    // ===== INBOX ZERO TRACKER =====
+    function updateInboxZero(unreadCount) {
+      const countEl = document.getElementById('inbox-zero-count');
+      const barEl = document.getElementById('inbox-zero-bar');
+      const iconEl = document.getElementById('inbox-zero-icon');
+      const widget = document.getElementById('inbox-zero-widget');
+      if (!countEl || !barEl || !widget) return;
+      
+      const DAILY_GOAL = 20; // Mục tiêu Inbox Zero: xử lý 20 thư
+      const progress = Math.min(100, Math.max(0, ((DAILY_GOAL - unreadCount) / DAILY_GOAL) * 100));
+      
+      countEl.textContent = unreadCount > 0 ? `${unreadCount} chưa đọc` : '🎉 Inbox Zero!';
+      barEl.style.width = progress + '%';
+      
+      if (unreadCount === 0) {
+        iconEl.textContent = '🎉';
+        widget.style.borderColor = 'rgba(52,168,83,0.5)';
+        widget.style.color = '#34a853';
+      } else if (unreadCount <= 5) {
+        iconEl.textContent = '👍';
+        widget.style.borderColor = 'rgba(251,188,4,0.5)';
+        widget.style.color = '#fbbc04';
+      } else {
+        iconEl.textContent = '📩';
+        widget.style.borderColor = 'rgba(138,180,248,0.3)';
+        widget.style.color = '#8ab4f8';
+      }
+    }
+    
+    // Lắng nghe title thay đổi - extract số thư chưa đọc
+    window.electronAPI.onTitleChanged((event, title) => {
+      document.querySelector('.window-title').textContent = title;
+      const match = title.match(/\((\d+)\)/);
+      if (match) {
+        updateInboxZero(parseInt(match[1]));
+      } else if (title.includes('Gmail')) {
+        updateInboxZero(0);
+      }
+    });
+    document.getElementById('btn-mini').addEventListener('click', () => {
+      window.electronAPI.toggleMiniMode();
+    });
+    const toggleBtn = document.getElementById('titlebar-sidebar-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const sidebar = document.getElementById('sidebar');
+        const icon = document.getElementById('sidebar-toggle-icon');
+        if (sidebar.classList.contains('collapsed')) {
+          sidebar.classList.remove('collapsed');
+          icon.setAttribute('d', 'M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z'); // Left arrow
+          window.electronAPI.toggleSidebar(false);
+        } else {
+          sidebar.classList.add('collapsed');
+          icon.setAttribute('d', 'M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z'); // Right arrow
+          window.electronAPI.toggleSidebar(true);
+        }
+      });
+    }
+    const aiBubble = document.getElementById('ai-bubble');
+    if (aiBubble) {
+      aiBubble.addEventListener('click', () => {
+        window.electronAPI.triggerAi();
+      });
+    }
+    
+    if (window.electronAPI.onTriggerToggleSidebar) {
+      window.electronAPI.onTriggerToggleSidebar((event, collapsed) => {
+        const sidebar = document.getElementById('sidebar');
+        if (collapsed) {
+          sidebar.classList.add('collapsed');
+        } else {
+          sidebar.classList.remove('collapsed');
+        }
+      });
+    }
+    // Settings
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      window.electronAPI.openSettings();
+    });
+    // ===== MUSIC PLAYER =====
+    function playMusic(btn) {
+      document.querySelectorAll('.music-track-btn').forEach(b => b.classList.remove('playing'));
+      btn.classList.add('playing');
+      const iframe = document.getElementById('music-iframe');
+      iframe.src = btn.dataset.src;
+    }
+    function stopMusic() {
+      document.querySelectorAll('.music-track-btn').forEach(b => b.classList.remove('playing'));
+      document.getElementById('music-iframe').src = '';
+      document.getElementById('music-player').classList.remove('visible');
+    }
+    // Music button toggle
+    document.getElementById('btn-music').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mp = document.getElementById('music-player');
+      if (mp) mp.classList.toggle('visible');
+    });
+    // Theme button toggle
+    document.getElementById('btn-theme')?.addEventListener('click', () => {
+      const themePanel = document.getElementById('theme-panel');
+      if (themePanel) themePanel.classList.toggle('visible');
+    });
+    // Close music player when clicking outside
+    document.addEventListener('mousedown', (e) => {
+      const mp = document.getElementById('music-player');
+      if (mp && !e.target.closest('#music-player') && !e.target.closest('#btn-music')) {
+        mp.classList.remove('visible');
+      }
+    });
+    // ===== WEATHER WIDGET =====
+    const WEATHER_ICONS = {'01d':'☀️','01n':'🌙','02d':'⛅','02n':'⛅','03d':'☁️','03n':'☁️','04d':'☁️','04n':'☁️','09d':'🌧️','09n':'🌧️','10d':'🌦️','10n':'🌦️','11d':'⛈️','11n':'⛈️','13d':'❄️','13n':'❄️','50d':'🌫️','50n':'🌫️'};
+    async function loadWeather() {
+      try {
+        // Lấy vị trí từ IP (free, không cần API key)
+        const geo = await fetch('https://ipapi.co/json/').then(r=>r.json());
+        const lat = geo.latitude, lon = geo.longitude, city = geo.city;
+        // Open-Meteo: free weather API, không cần API key
+        const weather = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=celsius`).then(r=>r.json());
+        const wc = weather.current_weather?.weathercode;
+        const temp = Math.round(weather.current_weather?.temperature);
+        const WMO_ICONS = {0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌧️',53:'🌧️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'❄️',73:'❄️',75:'❄️',80:'🌧️',81:'🌧️',82:'⛈️',95:'⛈️'};
+        const icon = WMO_ICONS[wc] || ' ';
+        document.getElementById('weather-icon').textContent = icon;
+        document.getElementById('weather-temp').textContent = `${temp}C`;
+        document.getElementById('weather-city').textContent = city || '';
+        document.getElementById('weather-widget').style.display = 'flex';
+      } catch(e) {
+        // Weather loading failed silently
+      }
+    }
+    loadWeather();
+    setInterval(loadWeather, 10 * 60 * 1000); // Refresh every 10 minutes
+    // ===== AVATAR FROM GMAIL =====
+    if (window.electronAPI && window.electronAPI.onGmailAvatar) {
+      window.electronAPI.onGmailAvatar((event, { id, avatarUrl }) => {
+        const btn = document.getElementById('acc-' + id);
+        if (btn && avatarUrl) {
+          btn.style.backgroundImage = `url('${avatarUrl}')`;
+          btn.style.backgroundSize = 'cover';
+          btn.style.backgroundPosition = 'center';
+          btn.textContent = '';
+          btn.style.border = '2px solid #1a73e8';
+        }
+      });
+    }
+    const colors = ['#1a73e8', '#ea4335', '#fbbc04', '#34a853', '#673ab7', '#3f51b5', '#00bcd4', '#e91e63'];
+    function renderGmailLabels(labels) {
+      if (!labels) return;
+      const rs = document.getElementById('sidebar');
+      // Xóa các filter cũ (có class filter-icon-btn)
+      document.querySelectorAll('.filter-icon-btn').forEach(el => el.remove());
+      
+      labels.forEach((f, i) => {
+        const btn = document.createElement('div');
+        btn.className = 'filter-icon-btn';
+        btn.style.backgroundColor = colors[i % colors.length];
+        btn.title = 'Nhãn: ' + f.name;
+        btn.textContent = f.name.charAt(0).toUpperCase();
+        btn.style.fontWeight = 'bold';
+        btn.style.fontSize = '18px';
+        btn.onclick = () => window.electronAPI.applyFilter(f.query);
+        rs.insertBefore(btn, document.getElementById('btn-split'));
+      });
+    }
+    if (window.electronAPI.onUpdateGmailLabels) {
+      window.electronAPI.onUpdateGmailLabels((event, labels) => renderGmailLabels(labels));
+    }
+    document.getElementById('btn-split').addEventListener('click', function() {
+      this.style.borderColor = this.style.borderColor ? '' : '#1a73e8';
+      window.electronAPI.toggleSplitScreen();
+    });
+    window.electronAPI.getConfig().then(config => {
+      // Load settings and apply live wallpaper
+      if (config.liveWallpaper !== false) {
+        document.body.classList.add('live-wallpaper');
+      } else {
+        document.body.classList.remove('live-wallpaper');
+      }
+      
+      // Khởi tạo Custom Quick Filters
+      const filtersContainer = document.getElementById('custom-filters');
+      if(filtersContainer && config.quickFilters) {
+          config.quickFilters.forEach(f => {
+            const btn = document.createElement('div');
+            btn.className = 'icon-btn';
+            btn.style.color = f.color;
+            btn.title = f.name;
+            btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="${f.icon}"/></svg>`;
+            btn.onclick = () => window.electronAPI.applyFilter(f.query);
+            filtersContainer.appendChild(btn);
+          });
+      }
+    });
+    // Các nút đa tài khoản
+    const sidebar = document.getElementById('sidebar');
+    const btnAddAcc = document.getElementById('btn-add-acc');
+    let accountCount = parseInt(localStorage.getItem('gmail-account-count') || '1');
+    
+    // Restore accounts on load
+    for (let i = 1; i < accountCount; i++) {
+      const newBtn = document.createElement('div');
+      newBtn.className = 'account-btn ws-work-acc';
+      newBtn.id = `acc-${i}`;
+      newBtn.title = `Tài khoản ${i + 1}`;
+      newBtn.textContent = i + 1;
+      sidebar.insertBefore(newBtn, btnAddAcc);
+      window.electronAPI.addAccount(); // tell main to create the view
+    }
+
+    sidebar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.account-btn');
+      if (!btn) return; // FIX: Click ra ngoài khoảng trống không bị lỗi
+      if (btn.id === 'btn-split') return; // Bỏ qua nút split
+      if (btn.id === 'btn-attachment-hub') {
+        window.electronAPI.openAttachmentHub();
+        return;
+      }
+      if (btn.id === 'btn-music') {
+        document.getElementById('music-player').classList.toggle('visible');
+        return;
+      }
+      if (btn.id === 'btn-theme') {
+        openThemePicker();
+        return;
+      }
+      if (btn.id === 'btn-chat-hub') {
+        window.electronAPI.toggleAiChat();
+        return;
+      }
+      if (btn.id === 'btn-incognito') {
+        window.electronAPI.openIncognito();
+        return;
+      }
+      if (btn.id === 'btn-zen-mode') {
+        const isZen = btn.classList.toggle('zen-active');
+        btn.style.backgroundColor = isZen ? '#ea4335' : '';
+        btn.style.color = isZen ? 'white' : '';
+        window.electronAPI.toggleZenMode(isZen);
+        return;
+      }
+      if (btn.id === 'btn-add-acc') {
+        // Thêm tài khoản mới
+        const id = accountCount++;
+        localStorage.setItem('gmail-account-count', accountCount.toString());
+        const newBtn = document.createElement('div');
+        newBtn.className = 'account-btn ' + (document.getElementById('ws-work').classList.contains('active') ? 'ws-work-acc' : 'ws-personal-acc');
+        newBtn.id = `acc-${id}`;
+        newBtn.title = `Tài khoản ${id + 1}`;
+        newBtn.textContent = id + 1;
+        sidebar.insertBefore(newBtn, btnAddAcc);
+        
+        window.electronAPI.addAccount();
+        switchAccount(id);
+      } else {
+        // Chuyển đổi tài khoản
+        const idStr = btn.id.replace('acc-', '');
+        switchAccount(parseInt(idStr));
+      }
+    });
+    function switchAccount(id) {
+      document.querySelectorAll('.account-btn').forEach(b => b.classList.remove('active'));
+      const btn = document.getElementById('acc-' + id) || document.querySelector('.ws-work-acc');
+      if (btn) btn.classList.add('active');
+      window.electronAPI.switchAccount(id);
+    }
+    
+    // Main Tabs logic
+    ['gmail', 'calendar', 'tasks'].forEach(tabId => {
+      document.getElementById('tab-' + tabId).addEventListener('click', () => {
+        document.querySelectorAll('.app-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        window.electronAPI.switchMainTab(tabId);
+      });
+    });
+    
+    if (window.electronAPI.onSyncMainTab) {
+      window.electronAPI.onSyncMainTab((tabId) => {
+        document.querySelectorAll('.app-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+      });
+    }
+    
+    // Workspace logic
+    const wsWork = document.getElementById('ws-work');
+    const wsPersonal = document.getElementById('ws-personal');
+    wsWork.addEventListener('click', () => {
+      wsWork.classList.add('active'); wsPersonal.classList.remove('active');
+      document.querySelectorAll('.ws-personal-acc').forEach(b => b.style.display = 'none');
+      document.querySelectorAll('.ws-work-acc').forEach(b => b.style.display = 'flex');
+    });
+    wsPersonal.addEventListener('click', () => {
+      wsPersonal.classList.add('active'); wsWork.classList.remove('active');
+      document.querySelectorAll('.ws-work-acc').forEach(b => b.style.display = 'none');
+      document.querySelectorAll('.ws-personal-acc').forEach(b => b.style.display = 'flex');
+    });
+    // Nhận tín hiệu title
+    window.electronAPI.onThemeUpdated((event, isDark) => {
+      if (isDark) {
+        document.body.classList.add('dark');
+      } else {
+        document.body.classList.remove('dark');
+      }
+    });
+    window.electronAPI.onConfigUpdated((config) => {
+      if (config.liveWallpaper !== false) {
+        document.body.classList.add('live-wallpaper');
+      } else {
+        document.body.classList.remove('live-wallpaper');
+      }
+      const filtersContainer = document.getElementById('custom-filters');
+      if(filtersContainer) {
+          filtersContainer.innerHTML = '';
+          config.quickFilters.forEach(filter => {
+            //...
+            // Tạm reload để áp dụng (có thể thay vì reload chỉ thêm DOM)
+          });
+      }
+      location.reload(); // Cách nhanh nhất để apply các thay đổi DOM Filters
+    });
+
+    if (window.electronAPI.onSwitchToAccount) {
+      window.electronAPI.onSwitchToAccount((event, id) => {
+        const btn = document.getElementById(`acc-${id}`);
+        if (btn) switchAccount(id);
+      });
+    }
+    // SPOTLIGHT SEARCH LOGIC
+    let spotlightOverlay = document.getElementById('spotlight-overlay');
+    let spotlightInput = document.getElementById('spotlight-input');
+    
+    function toggleSpotlight(force) {
+      const isShowing = force !== undefined ? force : !spotlightOverlay.classList.contains('show');
+      if (isShowing) {
+        spotlightOverlay.style.display = 'flex';
+        // force reflow
+        void spotlightOverlay.offsetWidth;
+        spotlightOverlay.classList.add('show');
+        setTimeout(() => spotlightInput.focus(), 50);
+      } else {
+        spotlightOverlay.classList.remove('show');
+        setTimeout(() => {
+          if (!spotlightOverlay.classList.contains('show')) spotlightOverlay.style.display = 'none';
+        }, 200);
+        spotlightInput.value = '';
+      }
+    }
+    // Listen from main.js (which receives from preload.js in WebContents)
+    window.electronAPI.onToggleSpotlight(() => {
+      toggleSpotlight();
+    });
+    // Listen locally in index.html (in case user focuses here)
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        toggleSpotlight();
+      }
+      if (e.key === 'Escape' && spotlightOverlay.classList.contains('show')) {
+        toggleSpotlight(false);
+      }
+    });
+    spotlightInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const query = spotlightInput.value.trim();
+        if (query) {
+          window.electronAPI.applyFilter(query);
+          toggleSpotlight(false);
+        }
+      }
+    });
+    
+    spotlightOverlay.addEventListener('mousedown', (e) => {
+      if (e.target === spotlightOverlay) toggleSpotlight(false);
+    });
+    // QUICK NOTES LOGIC
+    const quickNotes = document.getElementById('quick-notes');
+    const btnCloseNotes = document.getElementById('btn-close-notes');
+    const notesTextarea = document.getElementById('notes-textarea');
+    
+    notesTextarea.value = localStorage.getItem('quick-notes-data') || '';
+    notesTextarea.addEventListener('input', () => {
+      localStorage.setItem('quick-notes-data', notesTextarea.value);
+    });
+    
+    // Quick Notes now toggled via another way or removed, but keeping close logic
+    if (btnCloseNotes) {
+      btnCloseNotes.addEventListener('click', () => {
+        quickNotes.classList.remove('show');
+      });
+    }
+    // ===================================================================
+    // #26 THEME ENGINE - 10 Preset Themes
+    // ===================================================================
+    const THEMES = {
+      default:    { name: ' Default Dark',   bg: '#202124', sidebar: '#1c1e26', accent: '#1a73e8', text: '#e8eaed' },
+      cyberpunk:  { name: '⚡ Cyberpunk',       bg: '#0d0d1a', sidebar: '#1a0a2e', accent: '#ff00ff', text: '#00ffff' },
+      sakura:     { name: ' Sakura',          bg: '#1a0a12', sidebar: '#2d1020', accent: '#ff6b9d', text: '#fce4ec' },
+      ocean:      { name: ' Ocean Deep',      bg: '#0a1628', sidebar: '#0d1f3c', accent: '#00b4d8', text: '#caf0f8' },
+      midnight:   { name: ' Midnight',        bg: '#000000', sidebar: '#0d0d0d', accent: '#6200ea', text: '#e0e0e0' },
+      solarized:  { name: 'Solarized Dark',      bg: '#002b36', sidebar: '#073642', accent: '#2aa198', text: '#839496' },
+      forest:     { name: ' Forest',          bg: '#0d1b0f', sidebar: '#162616', accent: '#4caf50', text: '#c8e6c9' },
+      sunset:     { name: '🌅 Sunset',          bg: '#1a0a00', sidebar: '#2d1500', accent: '#ff6d00', text: '#fff3e0' },
+      amethyst:   { name: '" Amethyst',        bg: '#12001a', sidebar: '#1e0033', accent: '#9c27b0', text: '#e1bee7' },
+      light:      { name: 'Light Mode',         bg: '#f1f3f4', sidebar: '#ffffff', accent: '#1a73e8', text: '#202124' },
+    };
+    let currentTheme = localStorage.getItem('app-theme') || 'default';
+    const themeStyle = document.createElement('style');
+    themeStyle.id = 'theme-override';
+    document.head.appendChild(themeStyle);
+    function applyTheme(keyOrObj) {
+      const isCustom = typeof keyOrObj === 'object';
+      const t = isCustom ? keyOrObj : (THEMES[keyOrObj] || THEMES.default);
+      currentTheme = isCustom ? 'custom' : keyOrObj;
+      if (!isCustom) {
+        localStorage.setItem('app-theme', keyOrObj);
+      } else {
+        localStorage.setItem('app-theme', 'custom');
+        localStorage.setItem('custom-theme', JSON.stringify(t));
+      }
+      themeStyle.textContent = `
+        :root { --theme-bg: ${t.bg}; --theme-sidebar: ${t.sidebar}; --theme-accent: ${t.accent}; --theme-text: ${t.text}; }
+        body { background: ${t.bg} !important; color: ${t.text} !important; }
+        #sidebar { background: ${t.sidebar} !important; }
+        #title-bar { background: ${t.sidebar} !important; }
+        .account-btn.active, .icon-btn:hover { background: ${t.accent}22 !important; }
+        #weather-widget { color: ${t.text}88 !important; }
+        .app-tab.active { background: ${t.accent}22 !important; }
+      `;
+      // Cập nhật nút theme picker nếu đang mở
+      window.electronAPI.updateTitleBarOverlay({ color: t.sidebar, symbolColor: t.text, themeKey: currentTheme, themeObj: t });
+        document.querySelectorAll('.theme-option').forEach(opt => {
+        opt.style.border = opt.dataset.theme === currentTheme ? `2px solid ${t.accent}` : '2px solid transparent';
+      });
+    }
+    function openThemePicker() {
+      const isAutoOn = localStorage.getItem('gmail-auto-theme') === 'on';
+      window.electronAPI.openThemeCustomizer(THEMES, currentTheme, isAutoOn);
+    }
+    //  Áp dụng theme đã lưu khi khởi động
+    if (currentTheme === 'custom') {
+      try {
+        const customT = JSON.parse(localStorage.getItem('custom-theme'));
+        if (customT) applyTheme(customT);
+        else applyTheme('default');
+      } catch (e) { applyTheme('default'); }
+    } else {
+      applyTheme(currentTheme);
+    }
+    // ===================================================================
+    // #27 LIVE WALLPAPER - Gradient
+    // ===================================================================
+    const liveWallpaperStyle = document.createElement('style');
+    liveWallpaperStyle.id = 'live-wallpaper-style';
+    liveWallpaperStyle.textContent = `
+      @keyframes gradientShift {
+        0%   { background-position: 0% 50%; }
+        50%  { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+      body.live-wallpaper {
+        background: linear-gradient(-45deg, #2c3e50, #3498db, #8e44ad, #e74c3c) !important;
+        background-size: 400% 400% !important;
+        animation: gradientShift 15s ease infinite !important;
+      }
+      /* Theme tối có màu trầm hơn */
+      body.theme-dark.live-wallpaper {
+        background: linear-gradient(-45deg, #0d1117, #1a1e3c, #0d2a1a, #1a0d24) !important;
+        background-size: 400% 400% !important;
+      }
+    `;
+    document.head.appendChild(liveWallpaperStyle);
+    // ===== POMODORO TIMER =====
+    let pomodoroInterval = null;
+    let pomodoroSeconds = 25 * 60;
+    let pomodoroRunning = false;
+    let pomodoroMode = 'work'; // 'work' | 'break'
+    
+    function formatPomo(secs) {
+      const m = Math.floor(secs / 60).toString().padStart(2, '0');
+      const s = (secs % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+    
+    function openPomodoro() {
+      document.getElementById('pomodoro-panel')?.remove();
+      const panel = document.createElement('div');
+      panel.id = 'pomodoro-panel';
+      panel.style.cssText = 'position:fixed;bottom:80px;left:70px;background:#1c1e26;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:20px;z-index:9999;box-shadow:0 12px 40px rgba(0,0,0,0.6);width:220px;text-align:center;';
+      
+      function render() {
+        const modeLabel = pomodoroMode === 'work' ? ' ⏱ Tập trung' : '☕ Nghỉ giải lao';
+        const modeColor = pomodoroMode === 'work' ? '#ea4335' : '#34a853';
+        panel.innerHTML = `
+          <div style="font-size:12px;color:${modeColor};font-weight:700;margin-bottom:8px;">${modeLabel}</div>
+          <div id="pomo-display" style="font-size:40px;font-weight:700;color:#e8eaed;font-variant-numeric:tabular-nums;letter-spacing:2px;margin-bottom:16px;">${formatPomo(pomodoroSeconds)}</div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-bottom:14px;">
+            <button id="pomo-start-stop" style="background:${pomodoroRunning ? 'rgba(234,67,53,0.2)' : 'rgba(52,168,83,0.2)'};border:1px solid ${pomodoroRunning ? '#ea4335':'#34a853'};color:${pomodoroRunning?'#ea4335':'#34a853'};padding:6px 16px;border-radius:20px;cursor:pointer;font-weight:700;font-size:13px;">${pomodoroRunning ? '⏹️ Dừng' : '▶️ Bắt đầu'}</button>
+            <button id="pomo-reset" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#9aa0a6;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:13px;">🔄</button>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button data-mins="25" class="pomo-preset" style="background:rgba(234,67,53,0.1);border:1px solid rgba(234,67,53,0.3);color:#ea4335;padding:4px 10px;border-radius:10px;cursor:pointer;font-size:11px;">25 phút</button>
+            <button data-mins="5" class="pomo-preset" style="background:rgba(52,168,83,0.1);border:1px solid rgba(52,168,83,0.3);color:#34a853;padding:4px 10px;border-radius:10px;cursor:pointer;font-size:11px;">5 phút</button>
+            <button data-mins="15" class="pomo-preset" style="background:rgba(251,188,5,0.1);border:1px solid rgba(251,188,5,0.3);color:#fbbc04;padding:4px 10px;border-radius:10px;cursor:pointer;font-size:11px;">15 phút</button>
+          </div>
+        `;
+        
+        panel.querySelector('#pomo-start-stop').onclick = () => {
+          pomodoroRunning = !pomodoroRunning;
+          if (pomodoroRunning) {
+            pomodoroInterval = setInterval(() => {
+              pomodoroSeconds--;
+              if (pomodoroSeconds <= 0) {
+                clearInterval(pomodoroInterval);
+                pomodoroRunning = false;
+                const wasWork = pomodoroMode === 'work';
+                pomodoroMode = wasWork ? 'break' : 'work';
+                pomodoroSeconds = wasWork ? 5 * 60 : 25 * 60;
+                // Notification
+                const n = new window.Notification(wasWork ? '☕ Nghỉ giải lao!' : '🍅 Bắt đầu lại!', {
+                  body: wasWork ? 'Bạn đã tập trung 25 phút. Hãy nghỉ ngơi nhé!' : 'Hết giờ nghỉ. Quay lại làm việc nào!'
+                });
+                setTimeout(() => n.close && n.close(), 5000);
+              }
+              const disp = document.getElementById('pomo-display');
+              if (disp) disp.textContent = formatPomo(pomodoroSeconds);
+            }, 1000);
+          } else {
+            clearInterval(pomodoroInterval);
+          }
+          render();
+        };
+        
+        panel.querySelector('#pomo-reset').onclick = () => {
+          clearInterval(pomodoroInterval);
+          pomodoroRunning = false;
+          pomodoroSeconds = 25 * 60;
+          pomodoroMode = 'work';
+          render();
+        };
+        
+        panel.querySelectorAll('.pomo-preset').forEach(btn => {
+          btn.onclick = () => {
+            clearInterval(pomodoroInterval);
+            pomodoroRunning = false;
+            pomodoroSeconds = parseInt(btn.dataset.mins) * 60;
+            pomodoroMode = btn.dataset.mins === '5' || btn.dataset.mins === '15' ? 'break' : 'work';
+            render();
+          };
+        });
+      }
+      render();
+      document.body.appendChild(panel);
+      setTimeout(() => document.addEventListener('click', (e) => { if (!e.target.closest('#pomodoro-panel') && !e.target.closest('#btn-pomodoro')) { document.getElementById('pomodoro-panel')?.remove(); } }, { once: true }), 100);
+    }
+    // Hook pomodoro and bookmark buttons
+    document.getElementById('btn-pomodoro')?.addEventListener('click', openPomodoro);
+    document.getElementById('btn-bookmark')?.addEventListener('click', () => {
+      window.electronAPI.showBookmarks && window.electronAPI.showBookmarks();
+    });
+    // ===== AUTO THEME SCHEDULER =====
+    // Nhận tín hiệu từ main.js để tự động đổi theme
+    if (window.electronAPI.onAutoThemeApply) {
+      window.electronAPI.onAutoThemeApply((themeName) => {
+        if (themeName && typeof applyTheme === 'function') {
+          applyTheme(themeName);
+          // Toast thông báo
+          const toast = document.createElement('div');
+          toast.textContent = `🎨 Auto Theme: Đã chuyển sang ${THEMES[themeName]?.name || themeName}`;
+          toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#1c1e26;border:1px solid rgba(255,255,255,0.12);color:#e8eaed;padding:8px 16px;border-radius:10px;z-index:99999;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
+          document.body.appendChild(toast);
+          setTimeout(() => toast.remove(), 3000);
+        }
+      });
+    }
+    // Listen for theme menu selection from native menu
+    if (window.electronAPI.onThemeMenuSelection) {
+      window.electronAPI.onThemeMenuSelection((themeKey, isAutoTheme) => {
+        if (themeKey === 'toggle-auto') {
+          if (isAutoTheme) {
+            localStorage.setItem('gmail-auto-theme', 'on');
+            window.electronAPI.toggleAutoTheme(true);
+            const hour = new Date().getHours();
+            applyTheme(hour >= 18 || hour < 6 ? 'dark' : 'light');
+          } else {
+            localStorage.removeItem('gmail-auto-theme');
+            window.electronAPI.toggleAutoTheme(false);
+          }
+        } else {
+          localStorage.removeItem('gmail-auto-theme');
+          window.electronAPI.toggleAutoTheme(false);
+          applyTheme(themeKey);
+        }
+      });
+    }
+    // ===== SHORTCUTS CHEAT SHEET =====
+    function toggleShortcutsSheet() {
+      const existing = document.getElementById('shortcuts-sheet');
+      if (existing) {
+        existing.remove();
+        return;
+      }
+      
+      const overlay = document.createElement('div');
+      overlay.id = 'shortcuts-sheet';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);';
+      
+      const box = document.createElement('div');
+      box.style.cssText = 'background:#1c1e26;border:1px solid rgba(255,255,255,0.12);border-radius:24px;padding:32px;width:700px;max-width:90vw;box-shadow:0 24px 80px rgba(0,0,0,0.8);color:#e8eaed;';
+      
+      const shortcuts = [
+        { cat: 'Quản lý Ứng dụng', items: [
+          { k: 'Ctrl + K', d: 'Mở Thanh Spotlight / Lệnh nhanh' },
+          { k: 'Shift + ?', d: 'Hiện / Ẩn bảng phím tắt này' },
+          { k: 'Ctrl + Shift + C', d: 'Mở cửa sổ Soạn thư nhanh' },
+          { k: 'Alt + S', d: 'Mở/ Đóng Sidebar (Thanh bên)' },
+          { k: 'F11', d: 'Bật/Tắt Toàn màn hình' }
+        ]},
+        { cat: 'Chế độ & Tiện ích', items: [
+          { k: 'Ctrl + M', d: 'Bật Mini Mode (Luôn nổi)' },
+          { k: 'Ctrl + D', d: 'Bật Chế độ Không làm phiền (DND)' },
+          { k: 'Ctrl + Z', d: 'Bật Zen Mode (Tập trung toàn diện)' }
+        ]},
+        { cat: 'Tính năng Gmail (Khi ở trong email)', items: [
+          { k: 'C', d: 'Soạn thư mới' },
+          { k: 'R / A', d: 'Trả lời / Trả lời tất cả' },
+          { k: 'F', d: 'Chuyển tiếp (Forward)' },
+          { k: 'E / #', d: 'Lưu trữ (Archive) / Xóa thư' },
+          { k: 'J / K', d: 'Di chuyển thư Trước / Sau' },
+          { k: 'Shift + I', d: 'Đánh dấu đã coi' }
+        ]}
+      ];
+      
+      let html = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+          <h2 style="margin:0;font-size:22px;font-weight:800;background:linear-gradient(90deg,#8ab4f8,#1a73e8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Phím tắt Antigravity Gmail</h2>
+          <span style="cursor:pointer;font-size:24px;color:#9aa0a6;padding:4px;line-height:1;" onclick="document.getElementById('shortcuts-sheet').remove()">✕</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      `;
+      
+      let col1 = '<div>', col2 = '<div>';
+      shortcuts.forEach((grp, i) => {
+        let grpHtml = `<div style="margin-bottom:20px;">
+          <div style="color:#8ab4f8;font-size:13px;font-weight:700;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;">${grp.cat}</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+        `;
+        grp.items.forEach(item => {
+          const keys = item.k.split('+').map(k => `<kbd style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:3px 8px;font-size:11px;font-family:monospace;color:#fff;box-shadow:0 2px 0 rgba(255,255,255,0.1);">${k.trim()}</kbd>`).join(' <span style="color:#9aa0a6;font-size:10px;">+</span> ');
+          grpHtml += `<div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;color:#bdc1c6;">${item.d}</span>
+            <div style="display:flex;align-items:center;gap:4px;">${keys}</div>
+          </div>`;
+        });
+        grpHtml += `</div></div>`;
+        
+        if (i === 2) col2 += grpHtml; else col1 += grpHtml;
+      });
+      
+      html += col1 + '</div>' + col2 + '</div></div>';
+      box.innerHTML = html;
+      overlay.appendChild(box);
+      overlay.onclick = (e) => { if(e.target === overlay) overlay.remove(); };
+      document.body.appendChild(overlay);
+    }
+    
+    // Lắng nghe Shift + ?
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '?' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+        toggleShortcutsSheet();
+      }
+    });
+  </script>
+</body>
+</html>

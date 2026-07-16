@@ -1,0 +1,36 @@
+{
+  "name": "gmailapp",
+  "version": "1.0.0",
+  "description": "Gmail Desktop App",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.gmail.desktop",
+    "productName": "Gmail Desktop",
+    "compression": "normal",
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^43.1.0",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "esprima": "^4.0.1",
+    "iconv-lite": "^0.7.3",
+    "jsdom": "^29.1.1"
+  }
+}

@@ -1,0 +1,41 @@
+10: // Lấy version Chrome thực tế của Electron, c�"ng thêm giá tr�9 từ config (mặc ��9nh 20) �Ồ giả mạo thành Chrome �ời m�:i nhất
+30: let activeChatTab = 'ai'; // id của tab �ang hiỒn th�9
+52:         views[id].webContents.loadURL('data:text/html;charset=utf-8,<body style="background:#202124;color:#9aa0a6;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;text-align:center;"><div><h1 style="font-size:24px;margin-bottom:10px;">Tài khoản �ang ngủ �ông �x�</h1><p>Tính nĒng Memory Saver �ã giải phóng RAM cho tài khoản này.<br>Click vào tài khoản �x thanh bên �Ồ �ánh thức.</p></div></body>');
+172:   // Cấp tất cả permissions �Ồ tránh block cookies/notifications
+264:     callback(true); // Cấp mọi quyền (bao g�m media, notifications)
+283:       // Chặn ảnh 1x1 ph�" biến và các �ường dẫn tracking
+402:         if (tray) tray.setToolTip(`Gmail - ${count} thư chưa �ọc`);
+442:   // Tạo tài khoản �ầu tiên
+460:       contextIsolation: false // ĐỒ có thỒ gửi IPC m�x khóa d�& dàng trong app-lock.html
+503:   // Tạo views từ config ��"ng
+539:   // --- Quản lý tải xu�ng ---
+548:         <h2 style="color: #0f0; text-shadow: 0 0 10px #0f0; margin: 0 0 10px 0;">�x� RADAR SCANNER</h2>
+549:         <p style="margin: 5px 0;">Đang quét mã ��"c: <b style="color: white;">${item.getFilename()}</b></p>
+560:             document.getElementById('status').innerText = '�S& SAFE: Không phát hi�!n rủi ro.';
+673:     // Kích hoạt Zen Mode: Thu gọn sidebar, ẩn L�9ch, ẩn Chat Hub
+682:   // Gửi tín hi�!u xu�ng tất cả các view �Ồ làm mờ email không quan trọng
+703:     // Broadcast t�:i TẤT CẢ cửa s�" (kỒ cả mainWindow và hubWin)
+767:     title: '�x"�️ Phiên ẩn danh - Gmail',
+790:     <div class="header"><span>�xR ${subject}</span><button class="close" onclick="window.close()">�S"</button></div>
+801:       title: `⏰ Nhắc nh�x: ${label}`,
+898:     return 'Xin chào, �ây là câu trả lời �ược tạo tự ��"ng b�xi AI (Mô phỏng).';
+903:     return `[Sinh b�xi OpenAI GPT-3.5 - Key: ${shortKey}] N�"i dung trả lời tự ��"ng...`;
+905:     return `[Sinh b�xi Google Gemini - Key: ${shortKey}] N�"i dung trả lời tự ��"ng...`;
+912:   if (model === 'mock') return { success: true, message: 'Chế ��" mô phỏng không cần kiỒm tra key.' };
+913:   if (!apiKey) return { success: false, message: 'Vui lòng nhập API Key �Ồ kiỒm tra.' };
+921:       if (response.ok) return { success: true, message: '�S& API Key OpenAI hợp l�!!' };
+922:       else return { success: false, message: '�R API Key OpenAI không hợp l�! hoặc hết hạn.' };
+925:       if (response.ok) return { success: true, message: '�S& API Key Gemini hợp l�!!' };
+926:       else return { success: false, message: '�R API Key Gemini không hợp l�! hoặc hết hạn.' };
+929:     return { success: false, message: 'L�i kết n�i mạng: ' + error.message };
+931:   return { success: false, message: 'Mô hình không �ược h� trợ.' };
+952:     currentCrossViewDragItem = null; // Clear sau khi �ã thả thành công
+1183:   // Mô phỏng thời gian phản h�i của AI
+1211:     opacity: 0.98, // Tạo hi�!u ứng mờ nhẹ
+1224:       .nH.Hd { display: none !important; } /* Ẩn header mặc ��9nh của Gmail Compose nếu có */
+1234:   if (isZenModeEnabled) return; // Chặn mọi thông báo khi �x Zen Mode
+1243:       ? (hour >= start || hour < end)   // Qua nửa �êm: VD 22-7
+1254:         { type: 'button', text: 'M�x Thư' },
+1290: // Auto Theme Scheduler: nhận yêu cầu từ preload và broadcast theme m�:i cho index.html
+1297: // Toggle Auto Theme từ index.html �  forward xu�ng Gmail view preload
+1325:     { label: 'M�x Gmail', click: () => mainWindow.show() },

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Xac thuc - Gmail Desktop</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; background: #0d1117; color: #e8eaed;
+      overflow: hidden; -webkit-app-region: drag;
+    }
+    .bg-orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15; animation: float 8s ease-in-out infinite; }
+    .orb-1 { width: 400px; height: 400px; background: #1a73e8; top: -100px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 300px; height: 300px; background: #673ab7; bottom: -80px; right: -80px; animation-delay: -3s; }
+    .orb-3 { width: 200px; height: 200px; background: #34a853; top: 50%; left: 50%; animation-delay: -5s; }
+    @keyframes float { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-20px) scale(1.05)} }
+    .lock-card {
+      position: relative; z-index: 1;
+      background: rgba(22,27,34,0.85); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px; padding: 48px 40px; width: 380px; text-align: center;
+      backdrop-filter: blur(20px); box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+      -webkit-app-region: no-drag; animation: slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateY(30px) scale(0.95)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .lock-ring {
+      width: 80px; height: 80px; margin: 0 auto 20px;
+      background: linear-gradient(135deg,rgba(26,115,232,0.2),rgba(103,58,183,0.2));
+      border: 1px solid rgba(26,115,232,0.3); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; position: relative;
+    }
+    .lock-ring::before {
+      content: ""; position: absolute; inset: -4px; border-radius: 50%;
+      background: conic-gradient(from 0deg,#1a73e8,#673ab7,#34a853,#1a73e8);
+      z-index: -1; animation: spin 4s linear infinite; opacity: 0.6;
+    }
+    .lock-ring::after { content:""; position:absolute; inset:-3px; border-radius:50%; background:rgba(22,27,34,0.85); z-index:-1; }
+    @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    h1 { font-size: 22px; font-weight: 700; color: #e8eaed; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: #9aa0a6; margin-bottom: 28px; line-height: 1.5; }
+    .time { font-size: 40px; font-weight: 200; color: #e8eaed; letter-spacing: -1px; margin-bottom: 4px; }
+    .date-txt { font-size: 13px; color: #9aa0a6; margin-bottom: 28px; }
+    .input-wrapper { position: relative; margin-bottom: 14px; }
+    input[type=password], input[type=text] {
+      width: 100%; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 12px; color: #e8eaed; font-size: 20px; letter-spacing: 4px;
+      padding: 14px 50px 14px 20px; outline: none; transition: all 0.3s; text-align: center;
+    }
+    input::placeholder { letter-spacing: 0; font-size: 14px; color: #5f6368; }
+    input:focus { border-color: #1a73e8; background: rgba(26,115,232,0.06); box-shadow: 0 0 0 3px rgba(26,115,232,0.15); }
+    .toggle-pass { position:absolute; right:14px; top:50%; transform:translateY(-50%); cursor:pointer; color:#9aa0a6; font-size:18px; background:none; border:none; padding:4px; }
+    .toggle-pass:hover { color: #e8eaed; }
+    #btn-unlock {
+      width: 100%; background: linear-gradient(135deg,#1a73e8,#0d47a1); color: white;
+      border: none; padding: 14px; border-radius: 12px; font-size: 15px;
+      font-weight: 600; cursor: pointer; transition: all 0.2s; margin-bottom: 12px;
+    }
+    #btn-unlock:hover { opacity: 0.9; }
+    #btn-unlock:active { transform: scale(0.98); }
+    #btn-unlock:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error-msg {
+      display: none; align-items: center; gap: 6px; justify-content: center;
+      background: rgba(217,48,37,0.1); border: 1px solid rgba(217,48,37,0.3);
+      border-radius: 8px; padding: 10px 14px; color: #f28b82; font-size: 13px;
+      margin-top: 4px; animation: shake 0.4s ease;
+    }
+    .error-msg.show { display: flex; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  </style>
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="lock-card">
+    <div class="time" id="clock">00:00</div>
+    <div class="date-txt" id="date-display">--</div>
+    <div class="lock-ring">&#128274;</div>
+    <h1>Gmail Desktop</h1>
+    <p class="subtitle">Không gian làm việc được bảo vệ.<br>Vui lòng nhập mật khẩu để tiếp tục.</p>
+    <div class="input-wrapper">
+      <input type="password" id="pin" placeholder="Nhập mật khẩu ứng dụng" autofocus autocomplete="off">
+      <button class="toggle-pass" id="toggle-pass">&#128065;</button>
+    </div>
+    <button id="btn-unlock">&#128275; Mở khóa</button>
+    <div class="error-msg" id="error">
+      <span>&#10060;</span> Mật khẩu không đúng. Vui lòng thử lại.
+    </div>
+  </div>
+  <script>
+    const { ipcRenderer } = require('electron');
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('date-display').textContent = now.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    updateClock(); setInterval(updateClock, 1000);
+    const pinInput = document.getElementById('pin');
+    const btnUnlock = document.getElementById('btn-unlock');
+    const errorEl = document.getElementById('error');
+    const togglePass = document.getElementById('toggle-pass');
+    let passVisible = false;
+    togglePass.addEventListener('click', () => {
+      passVisible = !passVisible;
+      pinInput.type = passVisible ? 'text' : 'password';
+      togglePass.innerHTML = passVisible ? '&#128584;' : '&#128065;';
+    });
+    function doUnlock() {
+      const pin = pinInput.value;
+      if (!pin) { pinInput.focus(); return; }
+      btnUnlock.textContent = '... Đang xác thực';
+      btnUnlock.disabled = true;
+      ipcRenderer.send('unlock-app', pin);
+    }
+    btnUnlock.addEventListener('click', doUnlock);
+    pinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doUnlock();
+      errorEl.classList.remove('show');
+    });
+    ipcRenderer.on('unlock-failed', () => {
+      errorEl.classList.remove('show');
+      void errorEl.offsetWidth;
+      errorEl.classList.add('show');
+      pinInput.value = '';
+      pinInput.focus();
+      btnUnlock.innerHTML = '&#128275; Mở khóa';
+      btnUnlock.disabled = false;
+    });
+  </script>
+
+
+
+
+<script>
+  (function() {
+    // Apply theme CSS to document
+    function applyThemeObj(t) {
+      if (!t || typeof t !== 'object') return;
+      let style = document.getElementById('custom-theme-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'custom-theme-style';
+        document.head.appendChild(style);
+      }
+      const isDark = t.dark !== undefined ? t.dark : (t.bg && parseInt(t.bg.slice(1,3),16) < 80);
+      if (isDark) document.body.classList.add('dark');
+      else document.body.classList.remove('dark');
+      
+      // Override ALL CSS variables used by the page
+      style.textContent = `
+        :root {
+          --bg: ${t.bg} !important;
+          --surface: ${t.sidebar} !important;
+          --surface2: ${t.sidebar} !important;
+          --sidebar: ${t.sidebar} !important;
+          --accent: ${t.accent} !important;
+          --text: ${t.text} !important;
+          --text-muted: ${t.text}99 !important;
+          --border: ${t.accent}33 !important;
+        }
+        body, body.dark {
+          background-color: var(--bg) !important;
+          color: var(--text) !important;
+        }
+        #titlebar, .title-bar, header, .header, .toolbar, #toolbar {
+          background-color: var(--surface) !important;
+          border-color: var(--border) !important;
+        }
+        #sidebar, nav, .nav, .sidebar {
+          background-color: var(--surface) !important;
+        }
+        .setting-group, .card, .modal, .dialog, .panel, .box,
+        .att-card, .download-item, .analytics-card, .chat-message,
+        .filter-btn, .preset-btn, .nav-item, #grid-container, .chat-input-area {
+          background-color: var(--surface2) !important;
+          border-color: var(--border) !important;
+          color: var(--text) !important;
+        }
+        .filter-btn.active, .nav-item.active, .btn-primary,
+        .filter-btn:hover, button.btn-save, #btn-send-chat,
+        .att-type-badge {
+          background-color: var(--accent) !important;
+          border-color: var(--accent) !important;
+          color: #fff !important;
+        }
+        input[type="text"], input[type="password"], input[type="email"],
+        input[type="search"], textarea, select, #search, #chat-input {
+          background-color: var(--bg) !important;
+          color: var(--text) !important;
+          border-color: var(--border) !important;
+        }
+        a { color: var(--accent) !important; }
+        .progress-bar { background-color: var(--accent) !important; }
+        button.close-btn:not(:hover), .close-btn:not(:hover) { color: var(--text) !important; }
+        #empty-state h2, h1, h2, h3 { color: var(--text) !important; }
+        p, span, label { color: var(--text) !important; }
+      `;
+    }
+
+    // Find the right API bridge
+    function getApplyFn(apiObj) {
+      if (apiObj && apiObj.onApplyCustomTheme) return (cb) => apiObj.onApplyCustomTheme(cb);
+      return null;
+    }
+    function getGetFn(apiObj) {
+      if (apiObj && apiObj.getCurrentTheme) return () => apiObj.getCurrentTheme();
+      return null;
+    }
+
+    const apis = [
+      window.electronAPI,
+      window.settingsAPI,
+      window.analyticsAPI,
+      window.attachmentHubAPI
+    ];
+
+    let applyFn = null, getFn = null;
+    for (const api of apis) {
+      if (!applyFn) applyFn = getApplyFn(api);
+      if (!getFn) getFn = getGetFn(api);
+    }
+
+    // Fallback: direct ipcRenderer for nodeIntegration=true windows
+    if (!applyFn && typeof require !== 'undefined') {
+      try {
+        const { ipcRenderer } = require('electron');
+        applyFn = (cb) => ipcRenderer.on('apply-custom-theme', (e, t) => cb(t));
+        getFn = () => ipcRenderer.invoke('get-current-theme-state');
+      } catch(e) {}
+    }
+
+    // 1. Listen for future theme changes
+    if (applyFn) {
+      applyFn(applyThemeObj);
+    }
+
+    // 2. Fetch and apply current theme immediately on load
+    if (getFn) {
+      getFn().then(state => {
+        if (state && state.currentThemeObj) {
+          applyThemeObj(state.currentThemeObj);
+        }
+      }).catch(() => {});
+    }
+  })();
+</script>
+</body>
+
+
+
+
+</html>

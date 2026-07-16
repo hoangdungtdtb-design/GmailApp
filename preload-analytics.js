@@ -1,0 +1,1 @@
+const{contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('analyticsAPI',{onApplyCustomTheme:(callback)=>ipcRenderer.on('apply-custom-theme',(e,t)=>callback(t)),getCurrentTheme:()=>ipcRenderer.invoke('get-current-theme-state'),getAnalytics:()=>ipcRenderer.invoke('get-analytics')});
